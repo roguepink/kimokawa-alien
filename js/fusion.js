@@ -67,13 +67,15 @@ function fuseName(a, b) {
   return n.length > 9 ? n.slice(0, 9) : n;
 }
 var FUSE_DESC = ['合体して生まれた。どっちの親にも、ちょっとずつ似ている。', 'まぜたら、こうなった。本人はとても気に入っている。', '親の好物を両方ほしがる。食費がかかる。', '親ゆずりの部品が、ときどきケンカする。', '合体のときの光を、まだ少しまとっている。', 'どっちの親の口ぐせも話す。たまにまざって意味不明。'];
+function colDist(a, b) { var p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16); return Math.abs((p >> 16) - (q >> 16)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)); }
 function makeFuse(id, A, B) {
   var o = {}, k, r = srng(id * 7 + A.id * 13 + B.id * 17);
   for (k in A) o[k] = A[k];
   o.id = id; o.no = 'F'; o.fa = A.id; o.fb = B.id; o.fuse = A.id + 'x' + B.id; o.limited = false; o.fuseOnly = false;
   ['eye', 'mouth', 'top', 'bot', 'pat', 'extra'].forEach(function (p, i) { if (r() < [0.62, 0.5, 0.6, 0.45, 0.55, 0.5][i]) o[p] = B[p]; });
   if (o.eye === A.eye && o.top === A.top && o.mouth === A.mouth) o.eye = B.eye;   // かならず どこかは B から
-  o.c1 = mix(A.c1, B.c1, 0.3 + r() * 0.25); o.c2 = r() < 0.7 ? B.c2 : mix(A.c2, B.c2, 0.5); o.c0 = o.c1;
+  r(); r();   // (むかしの 色まぜの ぶん。名前の くじを かえないため)
+  o.c1 = A.c1; o.c2 = colDist(A.c1, B.c2) > 60 ? B.c2 : colDist(A.c1, B.c1) > 60 ? B.c1 : B.c2; o.c0 = o.c1;   // 色は まぜない: 体は 親A・模様と部品は 親B
   o.kimo = (A.kimo || []).slice(0, 2).concat((B.kimo || []).filter(function (x) { return (A.kimo || []).slice(0, 2).indexOf(x) < 0; }).slice(0, 2));
   o.r = Math.max(A.r, B.r); o.kei2 = B.kei;
   o.name = fuseName(A.name, B.name); o.desc = A.name + 'と' + B.name + 'の合体。' + FUSE_DESC[Math.floor(r() * FUSE_DESC.length)];

@@ -37,7 +37,7 @@ var UI = (function () {
     if (started) return; started = true;
     if (!S.pets.length && !ownedCount()) { starterSheet(); return; }
     if (awayInfo) sheetQ.push(awaySheet);
-    if (S.login.pending) sheetQ.push(loginSheet);
+    if (S.login.pending && featOn('login')) sheetQ.push(loginSheet);
     nextSheet();
     showTut();
   }
@@ -77,7 +77,7 @@ var UI = (function () {
     showTut();
   }
   function renderTop() {
-    $('coin').textContent = S.coins; $('kak').textContent = S.kakera; $('tk').textContent = S.tickets;
+    $('coin').textContent = S.coins; $('kak').textContent = S.kakera; $('tk').textContent = S.tickets; $('kak').parentNode.style.display = featOn('kakera') || S.kakera > 0 ? '' : 'none';
     $('tkW').style.display = S.tickets > 0 ? '' : 'none';
     $('lvNum').textContent = S.level; $('xpBar').style.width = Math.min(100, S.xp / xpNeed(S.level) * 100) + '%';
     $('ttl').textContent = S.title || '称号なし';
@@ -154,13 +154,14 @@ var UI = (function () {
     h += '<div id="poops"></div><div class="pet" id="pet" data-act="petTap"></div><div class="dark ' + dark + '"></div>';
     h += '<button type="button" class="ayashi" data-act="ayashiHelp" aria-label="あやしまれメーター"><b>👀</b><span><i id="ayV"></i></span></button>';
     h += '<button type="button" class="honfix" id="honB" data-act="hon" aria-label="ほんやく機" style="display:none">📟<small>ほんやく</small></button>';
-    h += '<div class="roombtns"><button type="button" data-act="missions" id="b-mis" aria-label="ミッション">📋</button><button type="button" data-act="login" id="b-login" aria-label="母星との通信">📡</button><button type="button" data-act="ach" aria-label="実績">🏆</button><button type="button" data-act="shop" id="b-shop" aria-label="もようがえ">🛋️</button></div>';
+    h += '<div class="roombtns">' + [['mis', 'missions', 'b-mis', 'ミッション', '📋'], ['login', 'login', 'b-login', '母星との通信', '📡'], ['ach', 'ach', 'b-ach', '実績', '🏆'], ['shop', 'shop', 'b-shop', 'もようがえ', '🛋️']].map(function (q) {
+      return featOn(q[0]) ? '<button type="button" data-act="' + q[1] + '" id="' + q[2] + '" aria-label="' + q[3] + '">' + q[4] + (featNew(q[0]) ? '<em class="newb">NEW</em>' : '') + '</button>' : ''; }).join('') + '</div>';
     $('room').innerHTML = h;
     petKey = '';
     makeFall($('roomFall'), sea.fall, 12);
     roomDots(); ayashiPill();
   }
-  function roomDots() { var m = $('b-mis'), l = $('b-login'); if (m) setDot(m, missionBadge() || weekBadge() ? '!' : ''); if (l) setDot(l, S.login.pending ? '!' : ''); }
+  function roomDots() { var m = $('b-mis'), l = $('b-login'); if (m) setDot(m, missionBadge() || featOn('week') && weekBadge() ? '!' : ''); if (l) setDot(l, S.login.pending ? '!' : ''); }
   function makeFall(el, kind, n) {
     if (!el || !kind) return;
     var ch = { snow: '❄', sakura: '🌸', momiji: '🍁', heart: '💗', rain: '' }[kind], h = '';
@@ -427,6 +428,9 @@ var UI = (function () {
         (m.done && !m.got ? '<button class="btn small" type="button" data-act="misClaim" data-i="' + i + '">受けとる</button>' : '') + '</div>';
     });
     h += '<div class="card" style="text-align:center"><b>全部クリアでボーナス</b><br><i class="cn"></i>' + MISSION_ALL_COIN + ' と 🧩' + MISSION_ALL_KAKERA + (S.mis.all ? '<br><b style="color:#e0458b">もらったよ!</b>' : '') + '</div><p class="note">ミッションは毎日変わるよ。</p>';
+    featSeen('mis');
+    if (!featOn('week')) { h += '<p class="note lock">🔒 飼い主ランク' + FEAT_MAP.week.lv + 'で「今週のチャレンジ」が開くよ</p>'; openSheet(h, 'mis'); return; }
+    featSeen('week');
     var w = weekCheck();
     h += '<h3 style="margin-top:14px">🗓️ 今週のチャレンジ</h3>';
     w.list.forEach(function (m, i) {
@@ -437,7 +441,7 @@ var UI = (function () {
     openSheet(h, 'mis');
   }
   function loginSheet(tabK) {   // 母星との 通信(毎日の 補給便+侵略日記)
-    tabK = tabK || 'sup';
+    tabK = tabK || 'sup'; featSeen('login');
     var h = '<h3>📡 母星との通信</h3><div class="chips"><button class="chip' + (tabK === 'sup' ? ' on' : '') + '" type="button" data-act="login" data-k="sup">補給便</button><button class="chip' + (tabK === 'dia' ? ' on' : '') + '" type="button" data-act="login" data-k="dia">📓 侵略日記</button></div>';
     if (tabK === 'sup') {
       h += '<div class="card radio">📡 <b>' + esc(HOME_MSG[(S.login.day || 1) - 1]) + '</b></div><p class="note" style="margin-top:-2px">毎日とどく補給便。7日でひとまわり。7日目はガチャ券!</p><div class="lgrid">';
@@ -489,7 +493,7 @@ var UI = (function () {
   var PH_BG = {};
   function phBg(id) { if (!PH_BG[id]) PH_BG[id] = svgURL(bgSVG(id, { sky: 'day', wx: 'sun', mon: new Date().getMonth() + 1, wall: WALL_COL[S.room.wall], anim: false })); return PH_BG[id]; }
   function achSheet(which) {
-    which = which || 'ach';
+    which = which || 'ach'; featSeen('ach');
     var n = 0; ACHS.forEach(function (a) { if (S.ach[a.id]) n++; });
     var h = '<h3>🏆 きろく</h3><div class="chips">' + [['ach', '実績 ' + n + '/' + ACHS.length], ['album', '📸 アルバム ' + S.album.length], ['note', '📒 記録帳']].map(function (c) { return '<button class="chip' + (which === c[0] ? ' on' : '') + '" type="button" data-act="ach" data-k="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>';
     if (which === 'album') {
@@ -515,7 +519,7 @@ var UI = (function () {
     openSheet(h, 'ach');
   }
   function shopSheet(which) {
-    which = which || 'wall';
+    which = which || 'wall'; featSeen('shop');
     var h = '<h3>🛋️ ひみつの飼育部屋</h3><div class="chips"><button class="chip' + (which === 'bg' ? ' on' : '') + '" type="button" data-act="shop" data-k="bg">場所 ' + S.bg.have.length + '/' + ROOMS.length + '</button><button class="chip' + (which === 'wall' ? ' on' : '') + '" type="button" data-act="shop" data-k="wall">かべの色</button><button class="chip' + (which === 'item' ? ' on' : '') + '" type="button" data-act="shop" data-k="item">家具</button></div><div class="shop">';
     if (which === 'bg') ROOMS.forEach(function (r) {
       var have = S.bg.have.indexOf(r.id) >= 0, on = S.bg.cur === r.id;
@@ -554,7 +558,8 @@ var UI = (function () {
       '🌙 夜(9時〜朝7時)は「寝かす」で電気を消してあげよう。<br>' +
       '🐛 毎日お世話をすると<b>レベル</b>が上がるよ(Lv1〜100)。<b>レベルが1つ上がるたびに見た目が1つ変わる</b>。Lv10で脱皮、Lv25で成体、Lv50覚醒体・Lv75伝説体・Lv100<b>究極体</b>。名前をタップすると、次の変化や写真がとれるよ。<br>' +
       '🧬 成体を2ひき<b>合体</b>させると、部品を受けついだ新しい子が生まれる。系統の組み合わせで<b>合体でしか会えない子</b>も!<br>' +
-      '🏠 レベルや図鑑の数で、部屋が押し入れ→子ども部屋→ガレージ→地下ラボ→宇宙船と広がるよ。<br>' +
+      '🏅 <b>飼い主ランク</b>は、あなたのランク(上の「ランク」)。お世話やゲームで上がって、ミッション・ほいくえん・もようがえ・合体ラボなどが少しずつ開くよ。育てている子の「Lv」とは別だよ。<br>' +
+      '🏠 飼い主ランクや図鑑の数で、部屋が押し入れ→子ども部屋→ガレージ→地下ラボ→宇宙船と広がるよ。<br>' +
       '🧬 お世話のしかたで、成体の<b>突然変異</b>(ぶよぶよ・トゲトゲ・スケスケ)と<b>性格</b>が変わる。病気にさせず、なかよく育てると…ごくまれに<b>ピカピカ色</b>(めったに出ない色ちがい)になることも!<br>' +
       '🎮 ゲームでコインがたまるよ(1日' + GAME_FULL + '回までは、ごほうびがまるまるもらえる)。<br>' +
       '☄️ 隕石ガチャで新しい子に会えるよ。たまごは「なかま」の<b>あずかり所</b>にとどく。<br>' +
@@ -565,9 +570,10 @@ var UI = (function () {
       '</div><button class="btn wide" type="button" data-act="close">わかった!</button>', 'help');
   }
   function profileSheet() {
-    var h = '<h3>👤 プレイヤー</h3><div class="card"><b style="font-size:20px;color:#3a2450">Lv.' + S.level + '</b> <span class="note">次のレベルまで あと' + (xpNeed(S.level) - S.xp) + '</span><div class="pbar" style="margin:6px 0"><i style="width:' + (S.xp / xpNeed(S.level) * 100) + '%"></i></div>称号:<b>' + esc(S.title || 'なし') + '</b></div>';
+    var h = '<h3>👤 飼い主</h3><div class="card"><b style="font-size:20px;color:#3a2450">飼い主ランク ' + S.level + '</b> <span class="note">次のランクまで あと' + (xpNeed(S.level) - S.xp) + '</span><div class="pbar" style="margin:6px 0"><i style="width:' + (S.xp / xpNeed(S.level) * 100) + '%"></i></div>称号:<b>' + esc(S.title || 'なし') + '</b></div>';
     h += '<div class="card note" style="color:#3a2450;line-height:2">📖 図鑑 ' + ownedCount() + ' / ' + SPECIES.length + '<br>🧬 変異 ' + formCount() + ' / ' + SPECIES.length * 3 + '<br>🦋 成体に育てた ' + S.cnt.adult + 'ひき<br>🚀 母星へ帰した ' + S.cnt.tabi + 'ひき<br>🎮 ゲーム ' + S.cnt.games + '回<br>🤮 吐き出された ' + S.cnt.gero + '回<br>🕶️ 黒い服の人をごまかした ' + S.cnt.mib + '回<br>📡 遊びに来た日 ' + S.login.total + '日<br>🤚 なでた数 ' + S.cnt.pet + '</div>';
-    h += '<button class="btn wide sub" type="button" data-act="ach">🏆 実績・称号</button>';
+    h += '<div class="card note" style="color:#3a2450"><b>飼い主ランクで開くもの</b><br>' + FEATS.map(function (f) { return (featOn(f.id) ? '✅ ' : '🔒 ランク' + f.lv + ' ') + f.emo + f.name; }).join('<br>') + '<br><span>※ ランクは お世話・ゲームで上がる(育てている子の「Lv」とは別だよ)</span></div>';
+    if (featOn('ach')) h += '<button class="btn wide sub" type="button" data-act="ach">🏆 実績・称号</button>';
     openSheet(h, 'prof');
   }
   function confirmSheet(msg, yes, cbName, k) {
@@ -754,20 +760,24 @@ var UI = (function () {
     var home = P(), hk = hoikuList(), rest = S.pets.filter(function (p) { return p.place === 'rest'; }), eggs = eggList(), nw = niwaList();
     var h = '<h2>💞 なかま ' + nakamaList().length + ' / ' + MAX_NAKAMA + '</h2>';
     var adults = S.pets.filter(function (q) { return q.stage >= 2 && q.place !== 'egg'; }).length;
-    h += '<button class="btn wide lab" type="button" data-act="lab">🧬 合体ラボ' + (adults >= 2 ? '' : '<small>(成体が2ひきになったら使えるよ)</small>') + '</button>';
+    if (featOn('lab')) h += '<button class="btn wide lab" type="button" data-act="lab">🧬 合体ラボ' + (featNew('lab') ? '<em class="newb">NEW</em>' : '') + (adults >= 2 ? '' : '<small>(成体が2ひきになったら使えるよ)</small>') + '</button>';
+    else h += '<p class="note lock">🔒 飼い主ランク' + FEAT_MAP.lab.lv + 'で「合体ラボ」が開くよ</p>';
+    var hoikuOn = featOn('hoiku') || hk.length > 0; featSeen('hoiku');
     h += '<p class="note" style="margin-top:-6px">育てる子は1ぴき。ほかの子は、ほいくえんでゆっくり育つか、おやすみ中(おなかはへらないよ)。成体は<b>うら庭</b>へ(数に入らない)。</p>';
     h += '<b class="nsub">🏠 飼育部屋で育てている子</b><div class="ngrid">' + (home ? ncell(home, { t: '育て中' }) : '<p class="note" style="grid-column:1/4">今はだれもいないよ。下から選んでね。</p>') + '</div>';
-    h += '<b class="nsub">🏫 宇宙ほいくえん ' + hk.length + ' / ' + HOIKU_MAX + '</b><div class="ngrid">';
-    hk.forEach(function (p) { h += ncell(p, canVisit(p) ? { t: '👀見に行く', c: '#ff4fd8' } : { t: 'ほいくえん', c: '#5ab88a' }); });
-    if (!hk.length) h += '<p class="note" style="grid-column:1/4">幼体・変態中の子やたまごをあずけると、お世話しなくても、ゆっくり育つよ。成体になると、うら庭に引っこすよ。</p>';
-    h += '</div>';
+    if (hoikuOn) {
+      h += '<b class="nsub">🏫 宇宙ほいくえん ' + hk.length + ' / ' + HOIKU_MAX + '</b><div class="ngrid">';
+      hk.forEach(function (p) { h += ncell(p, canVisit(p) ? { t: '👀見に行く', c: '#ff4fd8' } : { t: 'ほいくえん', c: '#5ab88a' }); });
+      if (!hk.length) h += '<p class="note" style="grid-column:1/4">幼体・変態中の子やたまごをあずけると、お世話しなくても、ゆっくり育つよ。成体になると、うら庭に引っこすよ。</p>';
+      h += '</div>';
+    } else h += '<p class="note lock">🔒 飼い主ランク' + FEAT_MAP.hoiku.lv + 'で「宇宙ほいくえん」が開くよ</p>';
     if (rest.length) { h += '<b class="nsub">😴 おやすみ中の子</b><div class="ngrid">'; rest.forEach(function (p) { h += ncell(p, p.stage === 2 ? { t: 'うら庭へ出せる', c: '#5ab83a' } : null); }); h += '</div>'; }
     h += '<b class="nsub">🌳 うら庭 ' + nw.length + 'ひき(何びきでもOK)</b>';
     if (nw.length) { h += '<div class="niwa"><div class="ngrid">'; nw.forEach(function (p) { h += ncell(p, canTabidachi(p) ? { t: '🚀帰れる', c: '#8a5aff' } : null); }); h += '</div></div>'; }
     else h += '<p class="note" style="margin-top:0">成体になった子を出せる、ひみつの庭。なかまの数に入らないし、ときどき部屋に遊びに来るよ。</p>';
     h += '<b class="nsub">🥚 たまごのあずかり所 ' + eggs.length + ' / ' + MAX_EGGS + '</b>';
     if (eggs.length) {
-      h += '<p class="note" style="margin-top:0">タップして「育てる」「ほいくえん」「かけらにもどす」を選べるよ。</p><button class="btn wide gray" type="button" data-act="bulkAsk" style="margin:0 0 8px">🧩 えらんで、まとめてかけらにもどす</button><div class="ngrid">'; eggs.forEach(function (p) { h += ncell(p); }); h += '</div>';
+      h += '<p class="note" style="margin-top:0">タップして「育てる」「ほいくえん」「かけらにもどす」を選べるよ。</p>' + (featOn('kakera') ? '<button class="btn wide gray" type="button" data-act="bulkAsk" style="margin:0 0 8px">🧩 えらんで、まとめてかけらにもどす</button>' : '') + '<div class="ngrid">'; eggs.forEach(function (p) { h += ncell(p); }); h += '</div>';
     }
     else h += '<p class="note" style="margin-top:0">隕石ガチャで出会った子のたまごが、ここにとどくよ。</p>';
     h += '<h2 style="margin-top:18px">🏅 記念スタンプ</h2>';
@@ -798,9 +808,9 @@ var UI = (function () {
     else if (p.place === 'hoiku') h += '<p class="note" style="text-align:center">今日はもう、ようすを見に行ったよ。また明日!</p>';
     if (p.place !== 'home') h += '<button class="btn wide" type="button" data-act="raise" data-k="' + uid + '">🏠 お部屋で育てる</button>';
     else h += '<p class="note" style="text-align:center;font-weight:800;color:#d6249f">今お部屋で育てている子だよ</p>';
-    if (p.stage === 2) h += '<button class="btn wide sub" type="button" data-act="lab" data-k="' + uid + '" style="margin-top:8px">🧬 合体ラボでこの子を使う' + (p.fuseD === today() ? '(今日はもう合体した)' : '') + '</button>';
+    if (p.stage === 2 && featOn('lab')) h += '<button class="btn wide sub" type="button" data-act="lab" data-k="' + uid + '" style="margin-top:8px">🧬 合体ラボでこの子を使う' + (p.fuseD === today() ? '(今日はもう合体した)' : '') + '</button>';
     if (p.stage === 2 && p.place !== 'niwa') h += '<button class="btn wide sub" type="button" data-act="niwaIn" data-k="' + uid + '" style="margin-top:8px">🌳 うら庭に出す(なかまの数に入らない)</button>';
-    if (p.stage < 2 && p.place !== 'hoiku') h += '<button class="btn wide sub" type="button" data-act="hoikuIn" data-k="' + uid + '" style="margin-top:8px">🏫 ほいくえんにあずける</button>';
+    if (p.stage < 2 && p.place !== 'hoiku' && featOn('hoiku')) h += '<button class="btn wide sub" type="button" data-act="hoikuIn" data-k="' + uid + '" style="margin-top:8px">🏫 ほいくえんにあずける</button>';
     if (p.place === 'hoiku') h += '<button class="btn wide gray" type="button" data-act="hoikuOut" data-k="' + uid + '" style="margin-top:8px">ほいくえんからつれて帰る</button>';
     if (p.stage === 2) {
       if (canTabidachi(p)) h += '<div style="margin-top:12px"><button class="btn wide gray" type="button" data-act="tabiAsk" data-k="' + uid + '">🚀 母星へ帰す</button><p class="note">なかよくなった子は、UFOで母星へ帰れるよ。記念スタンプと <i class="cn"></i>300・🧩30・<i class="tk-i"></i>1 がもらえる(帰さなくても大丈夫)。</p></div>';
@@ -810,8 +820,9 @@ var UI = (function () {
   }
   var tabiUid = 0, labA = 0, labB = 0, bulkSel = null;
   function labSheet() {
+    featSeen('lab');
     var L = S.pets.filter(function (q) { return q.stage >= 2 && q.place !== 'egg'; });
-    var h = '<h3>🧬 合体ラボ</h3><p class="note" style="margin-top:-4px">成体(Lv25〜)を2ひきえらぶと、2ひきの部品と色を受けついだ<b>合体エイリアン</b>のたまごが生まれるよ。親はいなくならない。1ぴき1日1回・🧩' + FUSE_COST + '。</p>';
+    var h = '<h3>🧬 合体ラボ</h3><p class="note" style="margin-top:-4px">成体(Lv25〜)を2ひきえらぶと、2ひきの部品を受けついだ<b>合体エイリアン</b>のたまごが生まれるよ(体の色は親A、もようと部品の色は親B)。親はいなくならない。1ぴき1日1回・🧩' + FUSE_COST + '。</p>';
     if (L.length < 2) { h += '<div class="card note">成体が2ひき以上いると合体できるよ。今 ' + L.length + 'ひき。</div>'; openSheet(h, 'lab'); return; }
     var a = petByUid(labA), b = petByUid(labB);
     h += '<div class="labpair"><div>' + (a ? '<img src="' + petImg(a) + '" alt=""><b>' + esc(nm(a)) + '</b>' : '<span>親A</span>') + '</div><i>＋</i><div>' + (b ? '<img src="' + petImg(b) + '" alt=""><b>' + esc(nm(b)) + '</b>' : '<span>親B</span>') + '</div></div>';
@@ -857,6 +868,7 @@ var UI = (function () {
     ev.forEach(function (e) {
       if (e.t === 'ach') achs.push(e.a);
       else if (e.t === 'level') lv = e;
+      else if (e.t === 'feat') msgs.push(['🆕 「' + e.f.emo + ' ' + e.f.name + '」が使えるようになった!', 1]);
       else if (e.t === 'misdone') mis = true;
       else if (e.t === 'misall') misall = true;
       else if (e.t === 'wake') { if (tab === 'home') say('ポコッ!(起きた)'); }
@@ -867,7 +879,8 @@ var UI = (function () {
     });
     if (achs.length === 1) msgs.push(['🏆 実績「' + achs[0].name + '」 <i class="cn"></i>+' + achs[0].coin, 1]);
     else if (achs.length > 1) { var c = 0; achs.forEach(function (a) { c += a.coin; }); msgs.push(['🏆 実績を' + achs.length + 'こ達成! <i class="cn"></i>+' + c, 1]); }
-    if (lv) msgs.push(['⬆️ レベル' + lv.lv + 'にアップ! <i class="cn"></i>+' + lv.coin, 1]);
+    if (lv) msgs.unshift(['⬆️ 飼い主ランク' + lv.lv + 'にアップ! <i class="cn"></i>+' + lv.coin, 1]);
+    if (!featOn('mis')) { misall = false; mis = false; }
     if (misall) msgs.push(['🎉 ミッション全部クリア! <i class="cn"></i>+' + MISSION_ALL_COIN + ' 🧩+' + MISSION_ALL_KAKERA, 1]);
     else if (mis) msgs.push('📋 ミッション達成!📋から受けとってね');
     msgs.forEach(function (m, i) {
@@ -920,8 +933,8 @@ var UI = (function () {
   /* 1回だけの 案内(はじめて〇〇したとき) */
   var HINTS = [
     { id: 'adult', el: 't-nakama', msg: '成体になったね!成体は「なかま」から<b>うら庭</b>に出せるよ。何びきでもOKで、なかまの数に入らない', cond: function () { return S.cnt.adult >= 1; } },
-    { id: 'egg3', el: 't-nakama', msg: 'たまごが3つたまったよ。「なかま」で、たまごを<b>ほいくえん</b>にあずけると、お世話しなくても育つよ', cond: function () { return eggList().length >= 3; } },
-    { id: 'hoiku', el: 't-nakama', msg: '変態中になったね!これからは<b>宇宙ほいくえん</b>(3びきまで)も使えるよ。1日1回、ようすを見に行ってね', cond: function () { var p = P(); return p && p.stage >= 1 && !S.cnt.hoiku; } },
+    { id: 'egg3', el: 't-nakama', msg: 'たまごが3つたまったよ。「なかま」で、たまごを<b>ほいくえん</b>にあずけると、お世話しなくても育つよ', cond: function () { return featOn('hoiku') && eggList().length >= 3; } },
+    { id: 'hoiku', el: 't-nakama', msg: '変態中になったね!これからは<b>宇宙ほいくえん</b>(3びきまで)も使えるよ。1日1回、ようすを見に行ってね', cond: function () { var p = P(); return featOn('hoiku') && p && p.stage >= 1 && !S.cnt.hoiku; } },
     { id: 'ayashi', el: 'ayV', msg: '<b>あやしまれメーター</b>がたまってきた!騒がしいと黒い服の人が来るよ。寝かせると下がる', cond: function () { return S.ayashi >= 60; } },
     { id: 'hon', el: 'honB', msg: '宇宙語でしゃべっている…!左の<b>📟ほんやく機</b>をタップすると訳せるよ', cond: function () { return S.cnt.pet >= 8 && !S.cnt.hon; } }
   ];

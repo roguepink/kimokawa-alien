@@ -24,7 +24,7 @@ function newState() {
     cnt: { feed: 0, snack: 0, pet: 0, bath: 0, clean: 0, ball: 0, games: 0, gacha: 0, adult: 0, tabi: 0, shiny: 0, buy: 0, coinsGame: 0, hoiku: 0, back: 0, gero: 0, mib: 0, niwa: 0, hon: 0, lvup: 0, fuse: 0, photo: 0, evt: 0 },
     persSeen: {}, stamps: [], best: { catch: 0, look: 0, card: 99, balloon: 0, gero: 0, henso: 0 },
     set: { sound: true }, tut: 0, petDay: { date: '', n: 0 }, gameDay: { date: '', n: 0 }, limitedGot: {},
-    ayashi: 0, diary: [], hints: {}, niwaDay: { date: '', n: 0 }, mib: { d: '', plan: 0, n: 0, next: 0, up: 0 }, evt: { d: '', n: 0, next: 0, last: '' }, dayCnt: { d: '', feed: 0, pet: 0, food: '' }, likes: {},
+    ayashi: 0, diary: [], hints: {}, fnew: {}, niwaDay: { date: '', n: 0 }, mib: { d: '', plan: 0, n: 0, next: 0, up: 0 }, evt: { d: '', n: 0, next: 0, last: '' }, dayCnt: { d: '', feed: 0, pet: 0, food: '' }, likes: {},
     bg: { cur: 'oshiire', have: ['oshiire'] }, fuse: { next: 1, log: [] }, fsp: {}, album: [], week: { k: '', list: [], all: false, n: 0 }, mibQuiet: 0, evtSeen: {}
   };
 }
@@ -171,12 +171,28 @@ function hoikuVisit(uid, kind) {
 
 /* ---------- けいけん・レベル ---------- */
 function xpNeed(lv) { return 40 + lv * 25; }
+/* 飼い主ランクで 少しずつ 開く しかけ(さいしょは お世話・ゲーム・ガチャだけ) */
+var FEATS = [
+  { id: 'mis', lv: 2, name: 'ミッション', emo: '📋' },
+  { id: 'login', lv: 2, name: '母星との通信(毎日のおくりもの)', emo: '📡' },
+  { id: 'hoiku', lv: 3, name: '宇宙ほいくえん', emo: '🏫' },
+  { id: 'shop', lv: 4, name: 'もようがえ', emo: '🛋️' },
+  { id: 'kakera', lv: 4, name: '宇宙のかけら(図鑑の子と交換)', emo: '🧩' },
+  { id: 'ach', lv: 5, name: '実績・アルバム', emo: '🏆' },
+  { id: 'week', lv: 7, name: '今週のチャレンジ', emo: '🗓️' },
+  { id: 'lab', lv: 8, name: '合体ラボ', emo: '🧬' }
+];
+var FEAT_MAP = {}; FEATS.forEach(function (f) { FEAT_MAP[f.id] = f; });
+function featOn(id) { var f = FEAT_MAP[id]; return !f || S.level >= f.lv; }
+function featNew(id) { return featOn(id) && !!(S.fnew && S.fnew[id]); }
+function featSeen(id) { if (S.fnew && S.fnew[id]) { delete S.fnew[id]; save(); } }
 function addXP(n) {
   S.xp += n;
   while (S.xp >= xpNeed(S.level)) {
     S.xp -= xpNeed(S.level); S.level++;
     var c = 40 + S.level * 5; S.coins += c;
     EVQ.push({ t: 'level', lv: S.level, coin: c });
+    FEATS.forEach(function (f) { if (f.lv === S.level) { S.fnew[f.id] = 1; EVQ.push({ t: 'feat', f: f }); } });
   }
 }
 function missionProg(id, n) {

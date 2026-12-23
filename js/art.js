@@ -538,7 +538,6 @@ function formBack(sp, B, C, form, E) {
     if (v === 1) o += mirror('<path d="M' + (B.side + 6) + ' ' + (B.fy + 30) + 'L' + (B.side - 22) + ' ' + (B.fy + 18) + 'L' + (B.side - 10) + ' ' + (B.fy + 38) + 'L' + (B.side - 26) + ' ' + (B.fy + 46) + 'L' + (B.side + 8) + ' ' + (B.fy + 50) + 'Z" fill="' + C.hero + '" stroke="' + C.out + '" stroke-width="3" stroke-linejoin="round"/>');
   }
   if (form === 'hime') {
-    o += '<ellipse cx="' + H.cx + '" cy="' + (H.top - 20) + '" rx="26" ry="7" fill="none" stroke="' + C.glow + '" stroke-width="8" opacity=".35"/><ellipse cx="' + H.cx + '" cy="' + (H.top - 20) + '" rx="26" ry="7" fill="none" stroke="#fffbd0" stroke-width="2.6"/>';
     if (v === 1) o += mirror('<path d="M' + (B.side + 8) + ' ' + (B.fy + 20) + 'Q' + (B.side - 34) + ' ' + (B.fy - 10) + ' ' + (B.side - 30) + ' ' + (B.fy + 40) + 'Q' + (B.side - 14) + ' ' + (B.fy + 36) + ' ' + (B.side + 8) + ' ' + (B.fy + 44) + 'Z" fill="' + C.glow + '" fill-opacity=".55" stroke="' + C.out + '" stroke-width="2.6"/>');
   }
   return o;
@@ -592,6 +591,32 @@ function palette(sp, form, shiny, sil) {
 }
 function silFix(s) { return s.replace(/fill="(?!none)[^"]*"/g, 'fill="#3a3156"').replace(/stroke="(?!none)[^"]*"/g, 'stroke="#241d3a"').replace(/<animate[^>]*\/>/g, ''); }
 
+/* ---------- 描く範囲を 絵に 合わせる(羽・しっぽ・触手が 切れないように。1回はかったら 覚えておく) ---------- */
+var VB_FIT = {}, VB_HOST = null;
+function fitBox(svg, base, key) {
+  if (VB_FIT[key]) return VB_FIT[key];
+  if (typeof document === 'undefined' || !document.body || !document.createElement) return '';
+  try {
+    if (!VB_HOST) { VB_HOST = document.createElement('div'); VB_HOST.setAttribute('aria-hidden', 'true'); VB_HOST.style.cssText = 'position:absolute;left:-9999px;top:0;width:200px;height:200px;visibility:hidden;pointer-events:none;overflow:hidden'; document.body.appendChild(VB_HOST); }
+    VB_HOST.innerHTML = svg;
+    var sv = VB_HOST.firstChild, inv = sv.getCTM ? sv.getCTM() : null; if (!inv) return '';
+    inv = inv.inverse();
+    var X1 = 1e9, Y1 = 1e9, X2 = -1e9, Y2 = -1e9, L = sv.querySelectorAll('path,circle,ellipse,rect,text'), i;
+    for (i = 0; i < L.length; i++) {
+      var e = L[i]; if (e.closest('[clip-path],defs')) continue;
+      var fl = e.getAttribute('fill') || ''; if (fl.indexOf('url(') === 0) continue;   // ぼんやりした 光は 入れない
+      var bb = e.getBBox(), cm = e.getCTM(); if (!cm || !bb.width && !bb.height) continue;
+      var m = inv.multiply(cm), cs = e.getAttribute('stroke') === 'none' ? 0 : parseFloat(getComputedStyle(e).strokeWidth) || 0, sw = Math.abs(m.a) * (Math.max(cs / 2, 0) + 2);
+      [[bb.x, bb.y], [bb.x + bb.width, bb.y], [bb.x, bb.y + bb.height], [bb.x + bb.width, bb.y + bb.height]].forEach(function (q) { var x = m.a * q[0] + m.c * q[1] + m.e, y = m.b * q[0] + m.d * q[1] + m.f; if (x - sw < X1) X1 = x - sw; if (y - sw < Y1) Y1 = y - sw; if (x + sw > X2) X2 = x + sw; if (y + sw > Y2) Y2 = y + sw; });
+    }
+    VB_HOST.innerHTML = '';
+    if (X1 > X2) return '';
+    var b = base.split(' ').map(Number), left = Math.min(b[0], X1), right = Math.max(b[0] + b[2], X2), top = Math.min(b[1], Y1), bot = Math.max(b[1] + b[3], Y2);
+    var W = Math.max(2 * Math.max(100 - left, right - 100), bot - top);
+    return (VB_FIT[key] = f1(100 - W / 2) + ' ' + f1(bot - W) + ' ' + f1(W) + ' ' + f1(W));
+  } catch (err) { return ''; }
+}
+
 /* ---------- 本体 ---------- */
 function fuwaSVG(sp, opt) {
   opt = opt || {};
@@ -619,7 +644,8 @@ function fuwaSVG(sp, opt) {
   if (form === 'puni') { sx *= 1.2; sy *= 0.92; }
   if (form === 'hero') { sx *= 0.98; sy *= 1.06; }
   var lift = stage > 0 && (sp.bot === 'uki' || B.float) ? 14 : (LV ? LV.lift : 0);
-  var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs>' +
+  var vb = !LV ? '0 0 200 200' : opt.lv >= 50 ? '-20 -40 240 240' : opt.lv >= 25 ? '-10 -20 220 220' : '-4 -8 208 208';   // 育つほど 描く範囲を 広げる(羽や 触手が 切れない)
+  var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '"><defs>' +
     '<radialGradient id="' + uid + 'g" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="' + mix(C.c1, '#ffffff', 0.5) + '"/><stop offset=".55" stop-color="' + C.c1 + '"/><stop offset="1" stop-color="' + mix(C.c1, '#1a0a2a', 0.25) + '"/></radialGradient>' +
     '<radialGradient id="' + uid + 'a"><stop offset=".3" stop-color="' + sp.c2 + '" stop-opacity=".45"/><stop offset="1" stop-color="' + sp.c2 + '" stop-opacity="0"/></radialGradient>' +
     '<radialGradient id="' + uid + 'k"><stop offset="0" stop-color="#fffbe0"/><stop offset=".4" stop-color="' + C.glow + '" stop-opacity=".85"/><stop offset="1" stop-color="' + C.glow + '" stop-opacity="0"/></radialGradient>' +
@@ -628,8 +654,6 @@ function fuwaSVG(sp, opt) {
   if (!sil) o += rarityBack(sp, stage, uid);
   o += '<ellipse cx="100" cy="188" rx="' + f1((lift ? 34 : 54) * sx) + '" ry="' + (lift ? 5 : 8) + '" fill="#1a0a2a" opacity=".18"/>';
   if (lift && !sil) o += '<ellipse cx="100" cy="186" rx="30" ry="5" fill="none" stroke="' + C.glow + '" stroke-width="3" opacity=".5"/>';
-  var zf = LV ? (opt.lv >= 75 ? 0.82 : opt.lv >= 50 ? 0.87 : opt.lv >= 25 ? 0.93 : 1) : 1;   // 大きく なっても 画面から はみ出ないように
-  if (zf < 1) o += '<g transform="translate(100 192) scale(' + zf + ') translate(-100 -192)">';
   o += '<g transform="translate(100 182) scale(' + f1(sx * 1000) / 1000 + ' ' + f1(sy * 1000) / 1000 + ') translate(-100 ' + (-182 - lift) + ')"><g>';
   if (lift && E.anim) o += '<animateTransform attributeName="transform" type="translate" values="0 0;0 -6;0 0" dur="2.6s" repeatCount="indefinite"/>';
   var back = LV ? LV.back : '', body = '', front = '';
@@ -678,7 +702,9 @@ function fuwaSVG(sp, opt) {
   }
   var inner = back + body + front;
   if (sil) inner = silFix(inner);
-  return o + inner + '</g></g>' + (zf < 1 ? '</g>' : '') + '</svg>';
+  var res = o + inner + '</g></g></svg>';
+  if (LV) { var fit = fitBox(res, vb, [sp.id, sp.c1, stage, opt.lv, form, opt.pers || '', opt.shiny ? 1 : 0, E.expr].join('|')); if (fit) res = res.replace('viewBox="' + vb + '"', 'viewBox="' + fit + '"'); }
+  return res;
 }
 
 /* ---------- たまご(隕石の 中から 出てきた ぬめっと たまご) ---------- */
