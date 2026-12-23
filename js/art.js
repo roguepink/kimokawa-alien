@@ -157,11 +157,7 @@ function keiMark(kei, x, y, s, fill) {
 /* ---------- め ---------- */
 function eyeList(type, H, stage) {
   var x = H.cx, y = H.fy, w = H.ew, L = [];
-  if (stage === 0) {
-    if (type === 'one') type = 'one';
-    else if (['many', 'ten', 'five', 'four', 'three', 'tate'].indexOf(type) >= 0) type = 'three';
-    else type = 'two';
-  }
+  if (stage === 0 && ['many', 'ten', 'five'].indexOf(type) >= 0) type = 'four';   // 幼体も 種の 目の 数を だいたい のこす
   switch (type) {
     case 'one': L.push([x, y, w * 0.95 + 2]); break;
     case 'three': L.push([x - w, y + 5, 10], [x + w, y + 5, 10], [x, y - 13, 9]); break;
@@ -201,7 +197,11 @@ function eyeOne(x, y, r, i, E) {
     var a1 = ((i * 7 + E.seed) % 5 - 2) * r * 0.12, b1 = ((i * 3 + E.seed) % 3 - 1) * r * 0.12, a2 = -a1 * 0.7 + r * 0.1, b2 = ((i + E.seed) % 2 ? 1 : -1) * r * 0.1;
     mv = '<animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;' + f1(a1) + ' ' + f1(b1) + ';' + f1(a1) + ' ' + f1(b1) + ';' + f1(a2) + ' ' + f1(b2) + ';0 0" dur="' + f1(2.4 + ((i * 1.3 + E.seed * 0.7) % 2.6)) + 's" repeatCount="indefinite"/>';
   }
-  o += '<g transform="translate(' + f1(x + dx) + ' ' + f1(y + dy) + ')"><g>' + mv + '<circle r="' + f1(ir) + '" fill="' + E.iris + '"/>' + pu + '<circle cx="' + f1(-r * 0.22) + '" cy="' + f1(-r * 0.26) + '" r="' + f1(r * 0.17) + '" fill="#fff"/></g></g>';
+  var kr = (r >= 5 ? '<circle cx="' + f1(r * 0.24) + '" cy="' + f1(r * 0.22) + '" r="' + f1(r * 0.08) + '" fill="#fff" opacity=".85"/>' : '') +   // かわいい 2つめの 光
+    (E.kira && r >= 5 ? '<path d="' + starPath(f1(-r * 0.2), f1(-r * 0.24), f1(r * (E.kira > 1 ? 0.34 : 0.26)), f1(r * 0.1)) + '" fill="#fff"/><circle cx="' + f1(r * 0.3) + '" cy="' + f1(-r * 0.05) + '" r="' + f1(r * 0.07) + '" fill="#fff"/>' : '');
+  if (E.glowEye) o += '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + f1(r * 1.35) + '" fill="' + E.iris + '" opacity=".25"/>';
+  o += '<g transform="translate(' + f1(x + dx) + ' ' + f1(y + dy) + ')"><g>' + mv + '<circle r="' + f1(ir) + '" fill="' + E.iris + '"' + (E.glowEye ? ' stroke="#fff6c0" stroke-width="' + f1(r * 0.1) + '"' : '') + '/>' + pu + '<circle cx="' + f1(-r * 0.22) + '" cy="' + f1(-r * 0.26) + '" r="' + f1(r * 0.17) + '" fill="#fff"/>' + kr + '</g></g>';
+  if (E.lash && r >= 7 && !E.mabuta) for (var lq = -1; lq <= 1; lq++) { var la = (-90 + lq * 32) * Math.PI / 180; o += '<path d="M' + f1(x + Math.cos(la) * r) + ' ' + f1(y + Math.sin(la) * r) + 'l' + f1(Math.cos(la) * r * 0.45) + ' ' + f1(Math.sin(la) * r * 0.45) + '" stroke="' + E.out + '" stroke-width="' + f1(sw * 0.8) + '" stroke-linecap="round"/>'; }
   if (E.mabuta && ex !== 'sleepy') o += '<path d="M' + f1(x - r * 0.99) + ' ' + f1(y - r * 0.12) + 'A' + f1(r) + ' ' + f1(r) + ' 0 0 1 ' + f1(x + r * 0.99) + ' ' + f1(y - r * 0.12) + 'Q' + f1(x) + ' ' + f1(y + r * 0.08) + ' ' + f1(x - r * 0.99) + ' ' + f1(y - r * 0.12) + 'Z" fill="' + E.lidK + '" stroke="' + E.out + '" stroke-width="' + f1(sw) + '" stroke-linejoin="round"/><path d="M' + f1(x - r * 0.7) + ' ' + f1(y - r * 0.55) + 'Q' + x + ' ' + f1(y - r * 0.78) + ' ' + f1(x + r * 0.7) + ' ' + f1(y - r * 0.55) + '" stroke="' + E.out + '" stroke-width="' + f1(sw * 0.5) + '" fill="none" opacity=".5"/>';
   if (E.kuma && r >= 5) o += '<path d="M' + f1(x - r * 0.85) + ' ' + f1(y + r * 0.9) + 'Q' + x + ' ' + f1(y + r * 1.6) + ' ' + f1(x + r * 0.85) + ' ' + f1(y + r * 0.9) + '" stroke="' + E.kumaC + '" stroke-width="' + f1(Math.max(1.6, r * 0.2)) + '" fill="none" stroke-linecap="round" opacity=".75"/><path d="M' + f1(x - r * 0.5) + ' ' + f1(y + r * 1.45) + 'Q' + x + ' ' + f1(y + r * 1.85) + ' ' + f1(x + r * 0.5) + ' ' + f1(y + r * 1.45) + '" stroke="' + E.kumaC + '" stroke-width="' + f1(Math.max(1, r * 0.1)) + '" fill="none" stroke-linecap="round" opacity=".5"/>';
   if (ex === 'sleepy') o += '<path d="M' + f1(x - r) + ' ' + y + 'A' + f1(r) + ' ' + f1(r) + ' 0 0 1 ' + f1(x + r) + ' ' + y + 'Z" fill="' + E.lid + '" stroke="' + E.out + '" stroke-width="' + f1(sw) + '"/>';
@@ -210,9 +210,8 @@ function eyeOne(x, y, r, i, E) {
 }
 function eyesSvg(sp, H, C, E, stage, B) {
   var o = '', type = sp.eye, i;
-  if (stage === 0 && (type === 'stalk2' || type === 'stalk3' || type === 'visor')) type = 'two';
   if (type === 'stalk2' || type === 'stalk3') {
-    var n = type === 'stalk2' ? 2 : 3, ln = stage === 1 ? 22 : 30;
+    var n = type === 'stalk2' ? 2 : 3, ln = stage === 0 ? 14 : stage === 1 ? 22 : 30;
     for (i = 0; i < n; i++) {
       var d = n === 2 ? (i ? 1 : -1) : i - 1, bx = H.cx + d * 10, by = H.top + 10, tx = H.cx + d * (n === 2 ? 22 : 26), ty = H.top - ln + (n === 3 && d === 0 ? -6 : 0);
       var stem = '<path d="M' + bx + ' ' + by + 'Q' + f1((bx + tx) / 2 - d * 6) + ' ' + f1((by + ty) / 2) + ' ' + tx + ' ' + ty + '" stroke="' + C.out + '" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M' + bx + ' ' + by + 'Q' + f1((bx + tx) / 2 - d * 6) + ' ' + f1((by + ty) / 2) + ' ' + tx + ' ' + ty + '" stroke="' + C.c1 + '" stroke-width="5" fill="none" stroke-linecap="round"/>';
@@ -230,7 +229,7 @@ function eyesSvg(sp, H, C, E, stage, B) {
     return o;
   }
   var L = eyeList(type, H, stage);
-  if (stage > 0 && hasK(sp, 'gan') && L.length >= 2) L = L.map(function (q, k) { var s = k === 0 ? 1.36 : k === 1 ? 0.64 : (k % 2 ? 0.8 : 1.12); return [q[0] + (k === 0 ? -2 : k === 1 ? 3 : 0), q[1] + (k === 1 ? -5 : k === 0 ? 2 : 0), q[2] * s]; });
+  if ((stage > 0 && hasK(sp, 'gan') || E.ganL) && L.length >= 2) L = L.map(function (q, k) { var s = k === 0 ? 1.36 : k === 1 ? 0.64 : (k % 2 ? 0.8 : 1.12); return [q[0] + (k === 0 ? -2 : k === 1 ? 3 : 0), q[1] + (k === 1 ? -5 : k === 0 ? 2 : 0), q[2] * s]; });
   if (stage === 0 && B.eyeball) {   // 目玉の幼虫: からだ全体が 目玉
     var cx = H.cx, cy = H.fy, ex = E.expr;
     [[-150, 36], [-30, 34], [200, 38], [100, 30], [20, 36]].forEach(function (q) { var a = q[0] * Math.PI / 180; o += '<path d="M' + f1(cx + Math.cos(a) * 38) + ' ' + f1(140 + Math.sin(a) * 38) + 'Q' + f1(cx + Math.cos(a + 0.3) * 30) + ' ' + f1(140 + Math.sin(a + 0.3) * 30) + ' ' + f1(cx + Math.cos(a) * 22) + ' ' + f1(140 + Math.sin(a) * 22) + '" stroke="#e0364a" stroke-width="1.8" fill="none" opacity=".8"/>'; });
@@ -239,14 +238,14 @@ function eyesSvg(sp, H, C, E, stage, B) {
     return o + '<g><circle cx="' + cx + '" cy="' + cy + '" r="17" fill="' + E.iris + '" stroke="' + E.out + '" stroke-width="2"/><circle cx="' + cx + '" cy="' + cy + '" r="7" fill="' + EYE_DARK + '"/><circle cx="' + (cx - 5) + '" cy="' + (cy - 6) + '" r="3.6" fill="#fff"/>' +
       (E.anim ? '<animateTransform attributeName="transform" type="translate" values="0 0;8 2;8 2;-7 -3;0 0" dur="3.4s" repeatCount="indefinite"/>' : '') + '</g>';
   }
-  for (i = 0; i < L.length; i++) o += eyeOne(L[i][0], L[i][1], L[i][2] * (stage === 0 ? 0.9 : 1), i, E);
+  for (i = 0; i < L.length; i++) o += eyeOne(L[i][0], L[i][1], L[i][2] * (stage === 0 ? (L.length > 2 ? 0.72 : 0.88) : 1), i, E);
   return o;
 }
 
 /* ---------- くち ---------- */
 function mouthSvg(type, H, C, expr, stage, uid, anim) {
   var x = H.cx, y = H.my, w = H.ew * 0.8 + 6, D = '#5a1a3a', T = '#ff6f9f', o = '';
-  if (stage === 0 && type !== 'none') type = type === 'o' || type === 'chu' ? 'o' : 'nyu';
+  if (stage === 0 && (type === 'ago' || type === 'hige')) type = 'nyu';
   if (expr === 'happy') return '<path d="M' + (x - w) + ' ' + (y - 3) + 'Q' + x + ' ' + (y + w * 1.1) + ' ' + (x + w) + ' ' + (y - 3) + 'Z" fill="' + D + '" stroke="' + C.out + '" stroke-width="3" stroke-linejoin="round"/><ellipse cx="' + x + '" cy="' + (y + w * 0.42) + '" rx="' + w * 0.45 + '" ry="' + w * 0.22 + '" fill="' + T + '"/>';
   if (expr === 'sad') return '<path d="M' + (x - w * 0.7) + ' ' + (y + 5) + 'Q' + x + ' ' + (y - 7) + ' ' + (x + w * 0.7) + ' ' + (y + 5) + '" stroke="' + EYE_DARK + '" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
   if (expr === 'eat') return '<ellipse cx="' + x + '" cy="' + (y + 2) + '" rx="' + w * 0.55 + '" ry="' + w * 0.48 + '" fill="' + D + '" stroke="' + C.out + '" stroke-width="3"/><path d="M' + (x - w * 0.35) + ' ' + (y - 3) + 'l4 4l4-4l4 4l4-4" stroke="#fff" stroke-width="2.4" fill="none"/>';
@@ -268,7 +267,7 @@ function mouthSvg(type, H, C, expr, stage, uid, anim) {
       o += '<path d="M' + (x - w + 2) + ' ' + (y + 2) + 'Q' + x + ' ' + (y + 8) + ' ' + (x + w - 2) + ' ' + (y + 2) + '" stroke="' + C.out + '" stroke-width="1.4" fill="none"/>'; break;
     case 'ago': o = '<path d="M' + (x - 4) + ' ' + y + 'Q' + (x - 14) + ' ' + (y + 4) + ' ' + (x - 10) + ' ' + (y + 16) + 'Q' + (x - 7) + ' ' + (y + 8) + ' ' + (x - 2) + ' ' + (y + 6) + 'ZM' + (x + 4) + ' ' + y + 'Q' + (x + 14) + ' ' + (y + 4) + ' ' + (x + 10) + ' ' + (y + 16) + 'Q' + (x + 7) + ' ' + (y + 8) + ' ' + (x + 2) + ' ' + (y + 6) + 'Z" fill="' + C.dark + '" stroke="' + C.out + '" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="' + x + '" cy="' + (y + 3) + '" rx="3" ry="2.4" fill="' + D + '"/>'; break;
     case 'hige': o = '<path d="M' + (x - 7) + ' ' + y + 'Q' + x + ' ' + (y + 5) + ' ' + (x + 7) + ' ' + y + '" stroke="' + EYE_DARK + '" stroke-width="3" fill="none" stroke-linecap="round"/>';
-      [-14, -6, 6, 14].forEach(function (d) { o += '<path d="M' + (x + d * 0.6) + ' ' + (y + 4) + 'q' + (d * 0.3) + ' 10 ' + (d * 0.1) + ' 18q-' + (d * 0.25) + ' 4 ' + (d * 0.15) + ' 6" stroke="' + C.out + '" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M' + (x + d * 0.6) + ' ' + (y + 4) + 'q' + (d * 0.3) + ' 10 ' + (d * 0.1) + ' 18q-' + (d * 0.25) + ' 4 ' + (d * 0.15) + ' 6" stroke="' + C.c2l + '" stroke-width="3" fill="none" stroke-linecap="round"/>'; }); break;
+      [-14, -6, 6, 14].forEach(function (d) { o += '<path d="M' + (x + d * 0.6) + ' ' + (y + 4) + 'q' + (d * 0.3) + ' 10 ' + (d * 0.1) + ' 18q' + (-d * 0.25) + ' 4 ' + (d * 0.15) + ' 6" stroke="' + C.out + '" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M' + (x + d * 0.6) + ' ' + (y + 4) + 'q' + (d * 0.3) + ' 10 ' + (d * 0.1) + ' 18q' + (-d * 0.25) + ' 4 ' + (d * 0.15) + ' 6" stroke="' + C.c2l + '" stroke-width="3" fill="none" stroke-linecap="round"/>'; }); break;
     case 'chu': o = '<path d="M' + (x - 4) + ' ' + (y - 2) + 'L' + (x - 3) + ' ' + (y + 16) + 'Q' + x + ' ' + (y + 20) + ' ' + (x + 3) + ' ' + (y + 16) + 'L' + (x + 4) + ' ' + (y - 2) + 'Z" fill="' + C.c2l + '" stroke="' + C.out + '" stroke-width="2.6"/><ellipse cx="' + x + '" cy="' + (y + 17) + '" rx="2" ry="1.4" fill="' + D + '"/>'; break;
     case 'haguki': {   // 人間っぽい 歯ぐきと 歯ならび
       var W = w * 1.22, bt = y + w * 0.78, M = 'M' + f1(x - W) + ' ' + (y - 3) + 'Q' + x + ' ' + (y - 11) + ' ' + f1(x + W) + ' ' + (y - 3) + 'Q' + f1(x + W * 0.82) + ' ' + f1(bt + 2) + ' ' + x + ' ' + f1(bt + 3) + 'Q' + f1(x - W * 0.82) + ' ' + f1(bt + 2) + ' ' + f1(x - W) + ' ' + (y - 3) + 'Z', cid = uid + 'm' + Math.round(x);
@@ -302,8 +301,7 @@ function mouthSvg(type, H, C, expr, stage, uid, anim) {
 /* ---------- 頭の 部品 ---------- */
 function topSvg(sp, H, C, stage, E) {
   var t = sp.top, x = H.cx, y = H.top, o = '', A = E.anim;
-  if (stage === 0) return '';
-  var k = stage === 1 ? 0.75 : 1;
+  var k = stage === 0 ? 0.5 : stage === 1 ? 0.75 : 1;
   function stem(x1, y1, x2, y2, cx, cy, w) { var d = 'M' + x1 + ' ' + y1 + 'Q' + cx + ' ' + cy + ' ' + x2 + ' ' + y2; return '<path d="' + d + '" stroke="' + C.out + '" stroke-width="' + (w + 4) + '" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="' + C.c1 + '" stroke-width="' + w + '" fill="none" stroke-linecap="round"/>'; }
   switch (t) {
     case 'antena': [-1, 1].forEach(function (d, i) { var tx = x + d * 24 * k, ty = y - 30 * k; o += '<g>' + wob(x + d * 10, y + 8, 9, 2 + i * 0.6, A) + stem(x + d * 10, y + 8, tx, ty, x + d * 8, y - 14 * k, 4) + '<circle cx="' + tx + '" cy="' + ty + '" r="10" fill="' + C.glow + '" opacity=".3"/><circle cx="' + tx + '" cy="' + ty + '" r="6" fill="' + C.glow + '" stroke="' + C.out + '" stroke-width="2.6"/><circle cx="' + (tx - 2) + '" cy="' + (ty - 2) + '" r="1.8" fill="#fff"/></g>'; }); break;
@@ -393,7 +391,7 @@ function insideSvg(sp, B, C, E) {
 /* ---------- おまけ(よだれ・ねばねば・けむり など) ---------- */
 function extraSvg(sp, B, C, stage, E, H) {
   var x = sp.extra, o = '', A = E.anim;
-  if (stage === 0) return '';
+  if (stage === 0) return E.yodL || x === 'yodare' || sp.mouth === 'yodare' ? '<path d="M' + (H.cx + 6) + ' ' + (H.my + 2) + 'q1 9 2 13" stroke="#bff4ff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="' + (H.cx + 8) + '" cy="' + (H.my + 16) + '" r="2.6" fill="#d8f8ff" stroke="' + C.out + '" stroke-width="1.2"/>' : '';
   if (x === 'yodare' || sp.mouth === 'yodare' || hasK(sp, 'yodare')) o += '<path d="M' + (H.cx + 9) + ' ' + (H.my + 3) + 'Q' + (H.cx + 10) + ' ' + (H.my + 20) + ' ' + (H.cx + 13) + ' ' + (H.my + 27) + 'A4.4 4.4 0 1 1 ' + (H.cx + 6.5) + ' ' + (H.my + 25) + 'Q' + (H.cx + 8) + ' ' + (H.my + 14) + ' ' + (H.cx + 7) + ' ' + (H.my + 3) + 'Z" fill="#c8f4ff" stroke="' + C.out + '" stroke-width="1.6">' + (A ? '<animateTransform attributeName="transform" type="scale" values="1 1;1 1.25;1 1" dur="2.2s" repeatCount="indefinite" additive="sum"/>' : '') + '</path>';
   if (x === 'neba') [[B.side + 10, B.bot - 30], [190 - B.side, B.bot - 44]].forEach(function (q, i) { o += '<path d="M' + (q[0] - 5) + ' ' + q[1] + 'Q' + q[0] + ' ' + (q[1] + 18) + ' ' + q[0] + ' ' + (q[1] + 20) + 'A4.5 4.5 0 1 0 ' + (q[0] + 1) + ' ' + (q[1] + 20) + 'Q' + (q[0] + 1) + ' ' + (q[1] + 10) + ' ' + (q[0] + 5) + ' ' + q[1] + 'Z" fill="' + C.c1 + '" stroke="' + C.out + '" stroke-width="2"' + (A ? '><animateTransform attributeName="transform" type="translate" values="0 0;0 6;0 0" dur="' + (2.4 + i) + 's" repeatCount="indefinite"/></path>' : '/>'); });
   if (x === 'awa') [[40, 96, 7], [160, 76, 5], [166, 150, 6], [30, 150, 4]].forEach(function (q, i) { o += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + q[2] + '" fill="#e8fbff" fill-opacity=".4" stroke="#8fd3ff" stroke-width="2">' + (A ? '<animate attributeName="cy" values="' + q[1] + ';' + (q[1] - 14) + ';' + q[1] + '" dur="' + (2.6 + i * 0.4) + 's" repeatCount="indefinite"/>' : '') + '</circle>'; });
@@ -481,7 +479,7 @@ function larvaBack(sp, B, C, E) {   // 幼体の 系とうごとの おまけ
   if (sp.kei === 'numenume') return '<ellipse cx="100" cy="184" rx="78" ry="7" fill="' + C.c1 + '" opacity=".55"/><g>' + wob(150, 170, 8, 1.4, A) + '<path d="M146 166Q174 170 186 160Q182 180 156 182Z" fill="' + C.c1 + '"' + so + '/></g>';
   return '<g>' + wob(140, 168, 10, 1.4, A) + '<path d="M140 160Q170 150 174 128Q178 150 150 176Z" fill="' + C.c1 + '"' + so + '/></g>';
 }
-/* 変異で 体型が かわる: ぶよぶよ=二重あごと たるみ / トゲ=殻が 割れて 角 / ピカピカ=半透明で 中が光る */
+/* 変異で 体型が かわる: ぶよぶよ=二重あごと たるみ / トゲ=殻が 割れて 角 / スケスケ=半透明で 中が光る */
 function formBody(sp, B, C, form, E) {   // からだの 中(クリップの 内がわ)
   var o = '', H = headsOf(B)[0];
   if (form === 'puni') {
@@ -559,7 +557,7 @@ function formFront(sp, B, C, form, E) {
     if (v === 2) [[34, 100], [166, 110], [52, 60], [150, 52]].forEach(function (q, i) { o += '<path d="M' + q[0] + ' ' + q[1] + 'l7-11l-2 8l9-4l-9 15l2-8z" fill="' + C.hero + '" stroke="' + C.out + '" stroke-width="1.6"' + (E.anim ? '><animate attributeName="opacity" values="1;.2;1" dur="' + (0.7 + i * 0.2) + 's" repeatCount="indefinite"/></path>' : '/>'); });
     if (v === 0) o += '<path d="M' + (H.cx - 30) + ' ' + (H.fy - 20) + 'l8 6M' + (H.cx + 30) + ' ' + (H.fy - 20) + 'l-8 6" stroke="' + C.hero + '" stroke-width="4" stroke-linecap="round"/>';
   }
-  if (form === 'hime') {   // ピカピカ: 体が 光る・系とうの かんむり
+  if (form === 'hime') {   // スケスケ: 体が 光る・系とうの かんむり
     [[62, by - 6, 4], [138, by - 12, 5], [80, by + 16, 3.4], [124, by + 14, 3.6], [100, H.fy + 26, 3]].forEach(function (q, k) { o += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + q[2] * 2.4 + '" fill="' + C.glow + '" opacity=".35">' + (E.anim ? '<animate attributeName="opacity" values=".15;.6;.15" dur="' + (1.4 + k * 0.3) + 's" repeatCount="indefinite"/>' : '') + '</circle><circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + q[2] + '" fill="#fffbe0"/>'; });
     o += keiCrown(sp.kei, H.cx, H.top + 2, C);
     if (v === 0) [[30, 90], [170, 120], [40, 160]].forEach(function (q, i) { o += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="6" fill="' + C.glow + '" stroke="#fff" stroke-width="2">' + (E.anim ? '<animate attributeName="cy" values="' + q[1] + ';' + (q[1] - 8) + ';' + q[1] + '" dur="' + (2 + i * 0.5) + 's" repeatCount="indefinite"/>' : '') + '</circle>'; });
@@ -600,19 +598,27 @@ function fuwaSVG(sp, opt) {
   var stage = opt.stage == null ? 2 : opt.stage, uid = 'a' + (++ART_UID), sil = !!opt.sil;
   var form = stage === 2 ? (opt.form || '') : '';
   var B = stage === 0 ? (LARVA_K[sp.kei] || LARVA) : (BODY[sp.body] || BODY.buyo);
+  var M = opt.lv && !sil ? lvMods(sp, opt.lv, form, opt.pers) : {};   // 育ちレベルの 変化
+  if (M.deep || M.m100) sp = lvTint(sp, M.deep || 0, M.m100);
   var C = palette(sp, form, opt.shiny, sil);
   var E = { look: opt.look || '', anim: !!opt.anim && !sil && !opt.look, expr: opt.expr || 'normal', seed: sp.id % 7, pupil: sp.id % 4, out: C.out, lid: C.c1, food: opt.food,
     scl: sp.id % 5 === 0 ? '#fff6c0' : sp.id % 6 === 1 ? '#e8ffd8' : '#ffffff', iris: luma(sp.c2) > 225 ? mix(sp.c1, '#2a1638', 0.3) : sp.c2 };
   if (E.expr === 'sick') E.scl = '#e8ffc8';
   if (stage > 0) { E.chi = hasK(sp, 'chi'); E.mabuta = hasK(sp, 'mabuta'); E.kuma = hasK(sp, 'kuma'); }
+  else if (sp.r >= 3 && sp.kimo) {   // ★3以上の 幼体は キモ部品を 1つ
+    var lk = sp.kimo.filter(function (k) { return ['chi', 'mabuta', 'kuma', 'gan', 'yodare', 'hana'].indexOf(k) >= 0; })[0] || 'yodare';
+    if (lk === 'chi') E.chi = 1; else if (lk === 'mabuta') E.mabuta = 1; else if (lk === 'kuma') E.kuma = 1; else if (lk === 'gan') E.ganL = 1; else if (lk === 'hana') E.hanaL = 1; else E.yodL = 1;
+  } else if (hsh(sp.id, 21) < 0.4) E.yodL = 1;
+  E.kira = M.kira || 0; E.lash = M.lash || 0; E.glowEye = M.m50 || 0;
   E.lidK = mix(C.c1, C.out, 0.14); E.kumaC = mix(C.c1, '#4a1a5a', 0.5); E.uid = uid;
   var naizo = !sil && stage > 0 && hasK(sp, 'naizo');
-  var trans = !sil && (stage > 0 && (sp.pat === 'suke' || B.soft || B.jelly || naizo) || B.haze || form === 'hime');
+  var trans = !sil && (stage > 0 && (sp.pat === 'suke' || B.soft || B.jelly || naizo) || B.haze || form === 'hime' || M.suke);
   var sc = stage === 0 ? 1 : stage === 1 ? 0.86 : 1, sx = sc, sy = sc;
+  var H = headsOf(B), LV = opt.lv && !sil ? lvLayers(sp, B, C, E, H[0], M, form, uid) : null;
+  if (LV) { sx *= LV.s; sy *= LV.s; }
   if (form === 'puni') { sx *= 1.2; sy *= 0.92; }
   if (form === 'hero') { sx *= 0.98; sy *= 1.06; }
-  var lift = stage > 0 && (sp.bot === 'uki' || B.float) ? 14 : 0;
-  var H = headsOf(B);
+  var lift = stage > 0 && (sp.bot === 'uki' || B.float) ? 14 : (LV ? LV.lift : 0);
   var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs>' +
     '<radialGradient id="' + uid + 'g" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="' + mix(C.c1, '#ffffff', 0.5) + '"/><stop offset=".55" stop-color="' + C.c1 + '"/><stop offset="1" stop-color="' + mix(C.c1, '#1a0a2a', 0.25) + '"/></radialGradient>' +
     '<radialGradient id="' + uid + 'a"><stop offset=".3" stop-color="' + sp.c2 + '" stop-opacity=".45"/><stop offset="1" stop-color="' + sp.c2 + '" stop-opacity="0"/></radialGradient>' +
@@ -622,19 +628,21 @@ function fuwaSVG(sp, opt) {
   if (!sil) o += rarityBack(sp, stage, uid);
   o += '<ellipse cx="100" cy="188" rx="' + f1((lift ? 34 : 54) * sx) + '" ry="' + (lift ? 5 : 8) + '" fill="#1a0a2a" opacity=".18"/>';
   if (lift && !sil) o += '<ellipse cx="100" cy="186" rx="30" ry="5" fill="none" stroke="' + C.glow + '" stroke-width="3" opacity=".5"/>';
+  var zf = LV ? (opt.lv >= 75 ? 0.82 : opt.lv >= 50 ? 0.87 : opt.lv >= 25 ? 0.93 : 1) : 1;   // 大きく なっても 画面から はみ出ないように
+  if (zf < 1) o += '<g transform="translate(100 192) scale(' + zf + ') translate(-100 -192)">';
   o += '<g transform="translate(100 182) scale(' + f1(sx * 1000) / 1000 + ' ' + f1(sy * 1000) / 1000 + ') translate(-100 ' + (-182 - lift) + ')"><g>';
   if (lift && E.anim) o += '<animateTransform attributeName="transform" type="translate" values="0 0;0 -6;0 0" dur="2.6s" repeatCount="indefinite"/>';
-  var back = '', body = '', front = '';
+  var back = LV ? LV.back : '', body = '', front = '';
   if (stage === 2) back += formBack(sp, B, C, form, E);
   back += stage === 0 ? larvaBack(sp, B, C, E) : botBack(sp, B, C, stage, E);
   H.forEach(function (h) { back += topSvg(sp, h, C, stage, E); });
   var rnd = B.round || 0;
   body += '<g fill="' + (form === 'hime' ? '#fff8d8' : trans ? mix(C.c1, '#ffffff', 0.35) : C.out) + '" stroke="' + C.out + '" stroke-width="' + ((B.soft ? 7 : 9) + rnd) + '" stroke-linejoin="round">' + B.s.map(function (q) { return q[0]; }).join('') + '</g>';
-  B.s.forEach(function (q) { body += '<g fill="' + (q[1] === 'st' ? C.c2l : 'url(#' + uid + 'g)') + '"' + (trans ? ' fill-opacity="' + (form === 'hime' ? '.5' : '.78') + '"' : '') + (rnd ? ' stroke="' + C.c1 + '" stroke-width="' + rnd + '" stroke-linejoin="round"' : '') + '>' + q[0] + '</g>'; });
+  B.s.forEach(function (q) { body += '<g fill="' + (q[1] === 'st' ? C.c2l : 'url(#' + uid + 'g)') + '"' + (trans ? ' fill-opacity="' + (form === 'hime' ? '.5' : f1(0.78 - (M.suke || 0) * 0.08)) + '"' : '') + (rnd ? ' stroke="' + C.c1 + '" stroke-width="' + rnd + '" stroke-linejoin="round"' : '') + '>' + q[0] + '</g>'; });
   if (!sil) {
     body += '<g clip-path="url(#' + uid + 'c)">' + patSvg(sp, B, C, stage, E, uid) + (stage > 0 && !naizo && (sp.pat === 'suke' || B.jelly) ? insideSvg(sp, B, C, E) : '') +
       (stage > 0 && hasK(sp, 'kekkan') ? kekkanSvg(sp, B, C, E) : '') + (stage > 0 && hasK(sp, 'ibo') ? iboSvg(sp, B, C) : '') + (naizo ? naizoSvg(sp, B, C, E) : '') +
-      (stage === 1 ? moltSvg(sp, B, C, E) : '') + (stage === 2 ? formBody(sp, B, C, form, E) : '') + '</g>';
+      (stage === 1 ? moltSvg(sp, B, C, E) : '') + (stage === 2 ? formBody(sp, B, C, form, E) : '') + (LV ? LV.clip : '') + '</g>';
     if (stage === 1) body += moltSvg(sp, B, C, E, true);
     if (stage === 2) body += formOuter(sp, B, C, form, E);
     var hx = H[0].cx - H[0].ew - 14, hy = B.top + 22;   // ぬめっと 光る
@@ -646,7 +654,8 @@ function fuwaSVG(sp, opt) {
     H.forEach(function (h, hi) {
       var E2 = E; if (hi) { E2 = {}; for (var k in E) E2[k] = E[k]; E2.seed = (E.seed + 3) % 7; }
       front += eyesSvg(sp, h, C, E2, stage, B) + mouthSvg(sp.mouth, h, C, E.expr, stage, uid, E.anim);
-      if (stage > 0 && hasK(sp, 'hana')) front += noseSvg(sp, h, C);
+      if (stage > 0 && hasK(sp, 'hana') || E.hanaL && !hi) front += noseSvg(sp, h, C);
+      if (!hi && !M.cheek && hsh(sp.id, 9) < 0.45 && E.expr !== 'sick') front += '<ellipse cx="' + f1(h.cx - h.ew - 10) + '" cy="' + f1(h.fy + 12) + '" rx="6" ry="3.6" fill="#ff7fa6" opacity=".3"/><ellipse cx="' + f1(h.cx + h.ew + 10) + '" cy="' + f1(h.fy + 12) + '" rx="6" ry="3.6" fill="#ff7fa6" opacity=".3"/>';   // ほっぺ(キモかわ)
       if (stage > 0 && hasK(sp, 'ke') && !hi) front += keSvg(sp, B, C, h);
       if (E.expr === 'sad') front += '<path d="M' + (h.cx - h.ew - 4) + ' ' + (h.fy + 12) + 'q-4 8 0 11a3.6 3.6 0 0 0 4-5z" fill="#8fd3ff"/>';
       if (E.expr === 'hungry') front += '<path d="M' + (h.cx + 6) + ' ' + (h.my + 4) + 'q-1 10 2 14a3.6 3.6 0 1 1-6 0q2-6 1-14z" fill="#c8f4ff" stroke="' + C.out + '" stroke-width="1.4"/>';
@@ -654,6 +663,7 @@ function fuwaSVG(sp, opt) {
     });
     if (E.expr === 'sleep') front += '<text x="146" y="' + (B.top + 4) + '" font-size="18" font-weight="900" fill="#8f7fd6" font-family="sans-serif">Z</text><text x="162" y="' + (B.top - 12) + '" font-size="12" font-weight="900" fill="#8f7fd6" font-family="sans-serif">z</text>';
     front += extraSvg(sp, B, C, stage, E, H[0]);
+    if (LV) front += LV.front;
   }
   if (stage === 2) {
     front += formFront(sp, B, C, form, E);
@@ -668,7 +678,7 @@ function fuwaSVG(sp, opt) {
   }
   var inner = back + body + front;
   if (sil) inner = silFix(inner);
-  return o + inner + '</g></g></svg>';
+  return o + inner + '</g></g>' + (zf < 1 ? '</g>' : '') + '</svg>';
 }
 
 /* ---------- たまご(隕石の 中から 出てきた ぬめっと たまご) ---------- */
@@ -702,7 +712,7 @@ function eggSVG(sp, crack, sil) {
 var ART_CACHE = {};
 function fuwaURL(sp, opt) {
   opt = opt || {};
-  var key = sp.id + '|' + (opt.stage == null ? 2 : opt.stage) + '|' + (opt.expr || '') + '|' + (opt.look || '') + '|' + (opt.shiny ? 1 : 0) + '|' + (opt.pers || '') + '|' + (opt.form || '') + '|' + (opt.sil ? 1 : 0) + '|' + (opt.food || '');
+  var key = sp.id + '|' + (opt.stage == null ? 2 : opt.stage) + '|' + (opt.expr || '') + '|' + (opt.look || '') + '|' + (opt.shiny ? 1 : 0) + '|' + (opt.pers || '') + '|' + (opt.form || '') + '|' + (opt.sil ? 1 : 0) + '|' + (opt.food || '') + '|' + (opt.lv || 0) + '|' + (sp.fuse || '');
   if (!ART_CACHE[key]) ART_CACHE[key] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fuwaSVG(sp, opt));
   return ART_CACHE[key];
 }

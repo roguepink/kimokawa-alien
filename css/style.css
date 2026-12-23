@@ -560,3 +560,33 @@ input { -webkit-user-select: text; user-select: text; }
 @keyframes beamOn { 0% { opacity: 0; } 20%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes suck { 0% { transform: none; } 20% { transform: translateY(6px) rotate(-6deg); } 100% { transform: translateY(-46vh) scale(.15) rotate(30deg); opacity: .2; } }
 .honfix { top: 70px; }
+
+/* ---------- 背景の イラスト・レベル・合体・アルバム(第8版) ---------- */
+.bgl { position: absolute; inset: 0; z-index: 0; }
+.bgl svg { display: block; width: 100%; height: 100%; }
+.pname { cursor: pointer; position: relative; padding-bottom: 5px; }
+.lvt { display: inline-block; background: #3a2450; color: #c8ff3a; border-radius: 8px; padding: 0 6px; font-size: 12px; font-weight: 900; line-height: 18px; }
+h3 .lvt { font-size: 15px; line-height: 22px; vertical-align: 2px; }
+.lvthin { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 4px; background: #e6e0ee; overflow: hidden; }
+.lvthin b { display: block; height: 100%; background: linear-gradient(90deg, #c8ff3a, #5ad8a8); }
+.msrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; text-align: center; font-size: 11px; font-weight: 900; color: #5f5a78; margin-bottom: 6px; }
+.msrow img { width: 100%; display: block; }
+.msrow small { font-size: 9px; color: #9a98ae; font-weight: 700; }
+.album { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ph { position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(60, 30, 80, .25); background: #ddd; }
+.ph .pbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.ph .pp { position: absolute; left: 12%; width: 76%; bottom: 10%; }
+.ph span { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, .88); font-size: 10px; font-weight: 900; color: #3a2450; text-align: center; line-height: 1.25; padding: 2px 0; }
+.btn.lab { background: linear-gradient(#ff8ad8, #b06bff); color: #fff; margin: 0 0 10px; }
+.btn.lab small { display: block; font-size: 11px; font-weight: 700; opacity: .9; }
+.labpair { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 8px; }
+.labpair > div { width: 38%; aspect-ratio: 1; border: 3px dashed #c9b6e8; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; color: #9a88b8; background: #faf6ff; overflow: hidden; }
+.labpair img { width: 78%; height: auto; }
+.labpair b { font-size: 12px; color: #3a2450; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 94%; }
+.labpair i { font-style: normal; font-size: 28px; font-weight: 900; color: #b06bff; }
+.nc.used { opacity: .55; }
+.bgsi .sw { position: relative; overflow: hidden; padding: 0; }
+.bgsi .sw img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; display: block; }
+.bgsi.lock .sw img { filter: grayscale(1) brightness(.6); }
+.bgsi .sw b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+.row.nrow { padding: 6px 8px; }

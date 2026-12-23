@@ -200,7 +200,8 @@ var SPECIES = [], LIMITED = [], SP_MAP = {};
   });
   SPECIES.concat(LIMITED).forEach(function (s) { SP_MAP[s.id] = s; });
 })();
-function spById(id) { return SP_MAP[id] || SPECIES[0]; }
+function spById(id) { return SP_MAP[id] || (id >= 200000 && typeof fuseSpById === 'function' ? fuseSpById(id) : null) || SPECIES[0]; }
+function spExists(id) { return !!SP_MAP[id] || (id >= 200000 && typeof FSP === 'object' && !!FSP[id]); }
 var KISETSU = { id: 'kisetsu', name: '季節', emo: '🎐', col: '#ffb3d1' };
 function keiById(id) { if (id === 'kisetsu') return KISETSU; for (var i = 0; i < KEI.length; i++) if (KEI[i].id === id) return KEI[i]; return KEI[0]; }
 
@@ -220,7 +221,9 @@ var GAME_FULL = 5;                 // ゲームの ごほうびが まるまる 
 var GAME_MAX_COIN = 40;            // 1回の ゲームで もらえる コインの 上限
 var MAX_EGGS = 20, MAX_NAKAMA = 12, HOIKU_MAX = 3;
 var KIKAN_NAKA = 70;               // 母星に 帰れる なかよし(成体のとき)
-var NIWA_VISIT_CAP = 6;            // うら庭の子と 1日に なかよくなれる 回数
+var NIWA_VISIT_CAP = 6;
+var NIWA_EXP_DAY = 12;              // うら庭の子も 1日 これだけ ゆっくり 育つ(Lv100 まで 目ざせる)
+var ALBUM_MAX = 60;                // 写真アルバムの 枚数            // うら庭の子と 1日に なかよくなれる 回数
 
 var PERS = {
   genki: { name: 'あばれんぼ', desc: '遊ぶのが大好きな', form: 'hero' },
@@ -233,7 +236,7 @@ var PERS = {
 var FORMS = {
   puni: { name: 'ぶよぶよ変異', hint: 'エサ・おやつ・お昼ねが多いと…', emo: '🫧' },
   hero: { name: 'トゲトゲ変異', hint: '遊ぶ・ゲームが多いと…', emo: '⚡' },
-  hime: { name: 'ピカピカ変異', hint: 'なでる・ぬめり取りが多いと…', emo: '✨' }
+  hime: { name: 'スケスケ変異', hint: 'なでる・ぬめり取りが多いと…', emo: '🔮' }
 };
 var FORM_IDS = ['puni', 'hero', 'hime'];
 
@@ -307,8 +310,30 @@ var MISSIONS = [
   { id: 'gacha', text: '隕石ガチャを1回まわす', goal: 1 },
   { id: 'score', text: 'ゲームでコインを30枚ためる', goal: 30 },
   { id: 'zukan', text: '図鑑を見る', goal: 1 },
-  { id: 'hon', text: 'ほんやく機を2回使う', goal: 2 }
+  { id: 'hon', text: 'ほんやく機を2回使う', goal: 2 },
+  { id: 'photo', text: '写真を1まいとる', goal: 1 },
+  { id: 'niwa', text: 'うら庭の子と1回遊ぶ', goal: 1 },
+  { id: 'lvup', text: 'だれかのレベルを1つ上げる', goal: 1 },
+  { id: 'evt', text: 'できごとを1つ乗りこえる', goal: 1 }
 ];
+/* 毎週の チャレンジ(月曜に 3つ えらばれる。1つ 150コイン+かけら10、3つ全部で 隕石チケット) */
+var WEEKLY = [
+  { id: 'feed', text: 'エサを20回あげる', goal: 20 },
+  { id: 'pet', text: '40回なでる', goal: 40 },
+  { id: 'game', text: 'ゲームで15回遊ぶ', goal: 15 },
+  { id: 'score', text: 'ゲームでコインを250枚ためる', goal: 250 },
+  { id: 'lvup', text: 'レベルを合計15上げる', goal: 15 },
+  { id: 'bath', text: 'ぬめり取りを8回する', goal: 8 },
+  { id: 'clean', text: 'ぬけがらを10こそうじする', goal: 10 },
+  { id: 'gacha', text: '隕石ガチャを4回まわす', goal: 4 },
+  { id: 'fuse', text: '合体を2回する', goal: 2 },
+  { id: 'photo', text: '写真を5まいとる', goal: 5 },
+  { id: 'niwa', text: 'うら庭の子と10回遊ぶ', goal: 10 },
+  { id: 'hon', text: 'ほんやく機を10回使う', goal: 10 },
+  { id: 'evt', text: 'できごとを5つ乗りこえる', goal: 5 },
+  { id: 'mib', text: '黒い服の人を2回ごまかす', goal: 2 }
+];
+var WEEK_COIN = 150, WEEK_KAKERA = 10;
 var MISSION_COIN = 40, MISSION_ALL_COIN = 50, MISSION_ALL_KAKERA = 5;
 
 /* 母星からの 補給便(7日で ひとまわり) */
@@ -404,7 +429,30 @@ var ACHS = [
   { id: 'pet100', name: 'ぬるっ100', title: 'ぬるぬるの手', desc: '100回なでた', coin: 200 },
   { id: 'pet500', name: 'ぬるっ500', title: 'ゴッドハンド', desc: '500回なでた', coin: 500 },
   { id: 'lv10', name: 'レベル10', title: '一人前', desc: 'プレイヤーレベル10', coin: 300 },
-  { id: 'lv20', name: 'レベル20', title: '宇宙人の長老', desc: 'プレイヤーレベル20', coin: 600 }
+  { id: 'lv20', name: 'レベル20', title: '宇宙人の長老', desc: 'プレイヤーレベル20', coin: 600 },
+  { id: 'lv30', name: 'レベル30', title: '銀河の長老', desc: 'プレイヤーレベル30', coin: 1000 },
+  { id: 'plv50', name: '覚醒体', title: '覚醒の導き手', desc: '1ぴきをLv50まで育てた', coin: 400 },
+  { id: 'plv75', name: '伝説体', title: '伝説の飼い主', desc: '1ぴきをLv75まで育てた', coin: 700 },
+  { id: 'plv100', name: '究極体', title: '究極の飼い主', desc: '1ぴきをLv100まで育てた', coin: 1500, kakera: 50 },
+  { id: 'plv100x3', name: '究極体3ひき', title: '宇宙の頂点', desc: '3しゅるいをLv100まで育てた', coin: 2500, kakera: 80 },
+  { id: 'lvup100', name: '変化100回', title: '変化を見守る人', desc: 'レベルアップを合計100回見た', coin: 300 },
+  { id: 'lvup500', name: '変化500回', title: '変化の目撃者', desc: 'レベルアップを合計500回見た', coin: 800 },
+  { id: 'fuse1', name: 'はじめての合体', title: '合体の見習い', desc: '合体をはじめてした', coin: 200 },
+  { id: 'fuse10', name: '合体10回', title: '合体の研究者', desc: '合体を10回した', coin: 500 },
+  { id: 'fuse30', name: '合体30回', title: 'マッドサイエンティスト', desc: '合体を30回した', coin: 1000 },
+  { id: 'fsp1', name: '合体でしか会えない子', title: 'レシピ発見者', desc: '合体だけの特別な子に出会った', coin: 300 },
+  { id: 'fsp10', name: '特別な子10ぴき', title: 'レシピ博士', desc: '合体だけの特別な子に10ぴき出会った', coin: 800 },
+  { id: 'fsp36', name: '合体図鑑コンプ', title: '合体の神さま', desc: '合体だけの特別な子36ぴき全部に出会った', coin: 3000, kakera: 100 },
+  { id: 'photo1', name: 'はじめての写真', title: 'カメラマン', desc: '写真をとった', coin: 50 },
+  { id: 'photo30', name: '写真30まい', title: '宇宙人写真家', desc: '写真を30まいとった', coin: 400 },
+  { id: 'room3', name: '部屋が広がった', title: '基地の拡張係', desc: '3つの部屋を開放した', coin: 200 },
+  { id: 'room5b', name: '宇宙船に到着', title: '船長', desc: '宇宙船の中まで開放した', coin: 600 },
+  { id: 'roomall', name: '背景コンプ', title: '宇宙の建築家', desc: 'ごほうびの場所もふくめて全部開放した', coin: 2000 },
+  { id: 'week1', name: '毎週チャレンジ', title: 'がんばり屋', desc: '毎週のチャレンジを3つ全部やりとげた', coin: 200 },
+  { id: 'week10', name: '10週', title: '継続は力', desc: '毎週のチャレンジ全部を10回やりとげた', coin: 1000 },
+  { id: 'evt20', name: 'できごと20こ', title: '事件の多い家', desc: 'できごとを20こ乗りこえた', coin: 300 },
+  { id: 'evtall', name: 'できごと全部', title: 'なんでも慣れた', desc: '日常のできごとを全種類見た', coin: 800 },
+  { id: 'niwa10', name: 'うら庭10ぴき', title: 'うら庭の大家さん', desc: 'うら庭に10ぴき出した', coin: 400 }
 ];
 
 /* 季節の かざり(本物の 日づけで かわる)。floor/table が 英字なら art.js の seasonSVG で えがく */

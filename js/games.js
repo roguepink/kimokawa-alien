@@ -10,7 +10,7 @@ var Games = (function () {
     if (!p) return fuwaURL(spById(1), { stage: 0, expr: expr, look: look });
     var sp = spById(p.sid);
     if (p.stage < 0) return eggURL(sp, 0);
-    return fuwaURL(sp, { stage: p.stage, shiny: p.shiny, pers: p.pers, form: p.form, expr: expr || '', look: look || '' });
+    return fuwaURL(sp, { stage: p.stage, shiny: p.shiny, pers: p.pers, form: p.form, lv: p.lv || 1, expr: expr || '', look: look || '' });
   }
   function shell(title) {
     var m = $('mg');
@@ -401,9 +401,36 @@ var Games = (function () {
   }
 
   /* ================= 人間に 変装 ================= */
-  var HENSO = [   // [エイリアンの とくちょう, 絵, かくす 道具の id]
-    ['アンテナ', '📡', 'hat'], ['目が多い', '👁️', 'glass'], ['触手', '🐙', 'glove'], ['緑の肌', '🟢', 'make'], ['キバ', '🦷', 'mask'], ['よだれ', '💧', 'hanka'], ['しっぽ', '〰️', 'pants']
-  ];
+  /* お題は その子の 絵の 部品から 作る([とくちょう, 絵, かくす 道具の id]) */
+  function hueName(c) {
+    var r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16), mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if (mx - mn < 30) return mx > 200 ? '白っぽい' : mx < 90 ? '黒っぽい' : '灰色の';
+    if (r === mx) return g > 170 ? '黄色い' : b > 150 ? 'ピンクの' : g > 110 ? 'オレンジの' : '赤い';
+    if (g === mx) return b > 170 ? '水色の' : '緑の';
+    return r > 140 ? 'むらさきの' : '青い';
+  }
+  function hensoFeats() {
+    var p = P(), sp = p ? spById(p.sid) : spById(1), M = p && p.stage >= 0 ? lvMods(sp, p.lv || 1, p.form, p.pers) : {}, F = [];
+    function add(t, e, k) { for (var i = 0; i < F.length; i++) if (F[i][2] === k) return; F.push([t, e, k]); }
+    if (['antena', 'antena1', 'meantena'].indexOf(sp.top) >= 0 || M.ant) add('アンテナ', '📡', 'hat');
+    else if (sp.top === 'tsuno' || M.horn) add('角', '🦄', 'hat');
+    else if (sp.top === 'kinoko' || sp.kei === 'kinoko' || M.sprout) add('頭のキノコ', '🍄', 'hat');
+    else if (sp.top === 'hane' || M.wing) add('はね', '🪽', 'hat');
+    if (['many', 'ten', 'five', 'four', 'three', 'tate', 'side', 'stalk2'].indexOf(sp.eye) >= 0 || M.eyeX) add('目がいっぱい', '👁️', 'glass');
+    else if (sp.eye === 'one') add('大きな一つ目', '👁️', 'glass');
+    else if (sp.eye === 'visor') add('光るバイザー', '🔦', 'glass');
+    if (sp.bot === 'shoku' || sp.top === 'shoku' || sp.body === 'tako' || sp.body === 'kurage' || M.tent) add('触手', '🐙', 'glove');
+    else if (sp.bot === 'ashi6') add('足が6本', '🦗', 'glove');
+    if (['giza', 'haguki', 'deppa', 'ago', 'gapa', 'kuchibiru'].indexOf(sp.mouth) >= 0) add({ giza: 'ギザギザの歯', haguki: 'むき出しの歯ぐき', deppa: '出っ歯', ago: '大きなあご', gapa: '大きな口', kuchibiru: 'ぶあつい唇' }[sp.mouth], '🦷', 'mask');
+    if (sp.mouth === 'yodare' || sp.extra === 'neba' || sp.kei === 'numenume' || M.drool) add('よだれ・ぬめり', '💧', 'hanka');
+    if (M.tail) add('しっぽ', '〰️', 'pants');
+    else if (sp.bot === 'numa' || sp.bot === 'kyata' || sp.bot === 'uki') add({ numa: 'ぬるぬるの足', kyata: 'キャタピラ', uki: 'ういている' }[sp.bot], '🫧', 'pants');
+    if (sp.pat === 'hikari' || sp.extra === 'kira' || M.glowL || M.aura || p && p.shiny) add('光る体', '✨', 'make');
+    add(hueName(sp.c1) + '肌', '🎨', 'make');
+    if (F.length < 4) add('宇宙語しかしゃべれない', '👽', 'mask');
+    if (F.length < 4) add('ぬけがらのにおい', '🐚', 'hanka');
+    return F;
+  }
   var HITEM = { hat: ['🎩', 'ぼうし'], glass: ['🕶️', 'サングラス'], glove: ['🧤', '手ぶくろ'], make: ['💄', 'おけしょう'], mask: ['😷', 'マスク'], hanka: ['🧻', 'ハンカチ'], pants: ['👖', 'ズボン'] };
   function startHenso() {
     shell('🕵️ 人間に変装');
@@ -418,7 +445,7 @@ var Games = (function () {
     function drawFeat() { $('hsFeat').innerHTML = g.need.map(function (q) { return '<span>' + q[1] + ' ' + q[0] + '</span>'; }).join('') || '<span class="ok">かんぺき!</span>'; }
     function round() {
       if (g.dead) return;
-      var n = Math.min(4, 2 + Math.floor(g.score / 3)), pool = HENSO.slice(); g.need = [];
+      var pool = hensoFeats(), n = Math.min(4, pool.length, 2 + Math.floor(g.score / 3)); g.need = [];
       while (g.need.length < n) g.need.push(pool.splice(rnd(pool.length), 1)[0]);
       $('hsWear').innerHTML = ''; drawFeat();
       $('hsCall').textContent = 'ピンポーン!となりの人が来る!'; $('hsCall').style.color = '#d6249f';

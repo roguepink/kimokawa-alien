@@ -21,17 +21,18 @@ function newState() {
     login: { last: '', day: 0, total: 0, pending: false },
     mis: { date: '', list: [], all: false },
     ach: {}, room: { wall: 'w_pink', items: { rug: 'r_pink', wall: 'i_clock' }, have: ['w_pink', 'r_pink', 'i_clock'] },
-    cnt: { feed: 0, snack: 0, pet: 0, bath: 0, clean: 0, ball: 0, games: 0, gacha: 0, adult: 0, tabi: 0, shiny: 0, buy: 0, coinsGame: 0, hoiku: 0, back: 0, gero: 0, mib: 0, niwa: 0, hon: 0 },
+    cnt: { feed: 0, snack: 0, pet: 0, bath: 0, clean: 0, ball: 0, games: 0, gacha: 0, adult: 0, tabi: 0, shiny: 0, buy: 0, coinsGame: 0, hoiku: 0, back: 0, gero: 0, mib: 0, niwa: 0, hon: 0, lvup: 0, fuse: 0, photo: 0, evt: 0 },
     persSeen: {}, stamps: [], best: { catch: 0, look: 0, card: 99, balloon: 0, gero: 0, henso: 0 },
     set: { sound: true }, tut: 0, petDay: { date: '', n: 0 }, gameDay: { date: '', n: 0 }, limitedGot: {},
-    ayashi: 0, diary: [], hints: {}, niwaDay: { date: '', n: 0 }, mib: { d: '', plan: 0, n: 0, next: 0, up: 0 }, evt: { d: '', n: 0, next: 0, last: '' }, dayCnt: { d: '', feed: 0, pet: 0, food: '' }, likes: {}
+    ayashi: 0, diary: [], hints: {}, niwaDay: { date: '', n: 0 }, mib: { d: '', plan: 0, n: 0, next: 0, up: 0 }, evt: { d: '', n: 0, next: 0, last: '' }, dayCnt: { d: '', feed: 0, pet: 0, food: '' }, likes: {},
+    bg: { cur: 'oshiire', have: ['oshiire'] }, fuse: { next: 1, log: [] }, fsp: {}, album: [], week: { k: '', list: [], all: false, n: 0 }, mibQuiet: 0, evtSeen: {}
   };
 }
 function newPet(sid) {
   return { uid: S.nextUid++, sid: sid, stage: -1, place: 'egg', exp: 0, hunger: 60, happy: 70, energy: 85, clean: 90, naka: 0,
     poop: 0, poopT: 0, sick: false, sleep: false, lights: true, nightSleep: false, bad: 0, neglect: 0, sickN: 0,
     care: { snack: 0, play: 0, pet: 0, clean: 0, sleep: 0 }, pers: '', form: '', shiny: false, shinyEgg: false, born: 0, eggTap: 0, got: Date.now(),
-    day: { d: '', exp: 0, naka: 0 }, nick: '', lastFood: '', visit: '', nakaT: 0 };
+    day: { d: '', exp: 0, naka: 0 }, nick: '', lastFood: '', visit: '', nakaT: 0, lv: 1, fuseD: '', photo: 0 };
 }
 function P() { for (var i = 0; i < S.pets.length; i++) if (S.pets[i].uid === S.active && S.pets[i].place === 'home') return S.pets[i]; return null; }
 function petByUid(u) { for (var i = 0; i < S.pets.length; i++) if (S.pets[i].uid === u) return S.pets[i]; return null; }
@@ -48,14 +49,22 @@ function load() {
   var raw = null;
   if (CAN_SAVE) try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
   if (raw) { try { S = fixState(JSON.parse(raw)); return true; } catch (e) {} }
-  S = newState(); return false;
+  S = newState(); fspLoad(S.fsp); return false;
 }
 function fixState(o) {   // 古い データや かけた データでも うごくように 足りない ところを うめる
   var base = newState(), k;
   if (!o || typeof o !== 'object' || !o.pets) throw new Error('bad');
   for (k in base) if (o[k] === undefined) o[k] = base[k];
-  ['gacha', 'login', 'mis', 'room', 'cnt', 'best', 'set', 'petDay', 'gameDay', 'niwaDay', 'dayCnt', 'mib', 'evt'].forEach(function (n) { for (var j in base[n]) if (o[n][j] === undefined) o[n][j] = base[n][j]; });
-  for (k in o.owned) { var w = o.owned[k]; if (!w.forms) w.forms = {}; if (!w.pers) w.pers = {}; if (!w.raised) w.raised = [0, 0, 0]; }
+  ['gacha', 'login', 'mis', 'room', 'cnt', 'best', 'set', 'petDay', 'gameDay', 'niwaDay', 'dayCnt', 'mib', 'evt', 'bg', 'fuse', 'week'].forEach(function (n) { for (var j in base[n]) if (o[n][j] === undefined) o[n][j] = base[n][j]; });
+  fspLoad(o.fsp);   // 合体の子の 登録を 先に 読む(spById で 使う)
+  for (k in o.owned) {
+    var w = o.owned[k]; if (!w.forms) w.forms = {}; if (!w.pers) w.pers = {}; if (!w.raised) w.raised = [0, 0, 0];
+    if (!w.ms) w.ms = {};   // 前の版の 記録から 節目の すがたを うめる
+    var wd = today(new Date(w.at || Date.now()));
+    if (w.raised[1] && !w.ms[10]) w.ms[10] = { f: '', p: '', s: 0, d: wd };
+    if (w.raised[2] && !w.ms[25]) w.ms[25] = { f: Object.keys(w.forms)[0] || '', p: Object.keys(w.pers)[0] || '', s: w.shiny ? 1 : 0, d: wd };
+    w.lvMax = Math.max(w.lvMax || 1, w.raised[2] ? 25 : w.raised[1] ? 10 : 1);
+  }
   var eggs = 0;
   o.pets.forEach(function (p) {
     if (!p.care) p.care = { snack: 0, play: 0, pet: 0, clean: 0, sleep: 0 };
@@ -63,9 +72,19 @@ function fixState(o) {   // 古い データや かけた データでも うご
     if (!p.place) p.place = p.uid === o.active ? 'home' : (p.stage < 0 ? 'egg' : 'rest');
     if (p.stage === 2 && !p.form && p.pers) p.form = PERS[p.pers].form;
     if (p.place === 'egg') eggs++;
-    if (!o.owned[p.sid] && spById(p.sid)) o.owned[p.sid] = { at: Date.now(), raised: [0, 0, 0], shiny: 0, tabi: 0, forms: {}, pers: {} };
+    // 前の版(育ちレベルの ない データ)からの 引きつぎ: 経験から レベルを 決める(段階の 下限は まもる)
+    if (!p.lv || p.lv < 1) p.lv = Math.max(1, Math.min(LV_MAX, lvFromExp(p.exp || 0)));
+    if (p.stage >= 1 && p.lv < 10) p.lv = 10;
+    if (p.stage >= 2 && p.lv < 25) p.lv = 25;
+    if (p.stage >= 2 && p.exp < lvExp(p.lv)) p.exp = lvExp(p.lv);
+    if (p.stage === 1 && p.lv >= 25) p.lv = 24;
+    if (p.fuseD === undefined) p.fuseD = '';
+    var ow = o.owned[p.sid];
+    if (ow && p.stage >= 0) { ow.lvMax = Math.max(ow.lvMax || 1, p.lv); if (!ow.ms) ow.ms = {}; LV_MS.forEach(function (m) { if (p.lv >= m && !ow.ms[m]) ow.ms[m] = { f: m >= 25 ? p.form : '', p: m >= 25 ? p.pers : '', s: p.shiny && m >= 25 ? 1 : 0, d: today() }; }); }
+    if (!o.owned[p.sid] && spExists(p.sid)) o.owned[p.sid] = { at: Date.now(), raised: [0, 0, 0], shiny: 0, tabi: 0, forms: {}, pers: {} };
   });
-  o.pets = o.pets.filter(function (p) { return !!spById(p.sid); });
+  o.pets = o.pets.filter(function (p) { return spExists(p.sid); });
+  if (o.bg.have.indexOf('oshiire') < 0) o.bg.have.unshift('oshiire');
   if (eggs > MAX_EGGS) {   // むかしの データで たまごが 多すぎるときは かけらに もどす
     var over = eggs - MAX_EGGS;
     o.pets = o.pets.filter(function (p) { if (over > 0 && p.place === 'egg') { over--; o.kakera += KAKERA_BACK[spById(p.sid).r - 1]; return false; } return true; });
@@ -92,9 +111,10 @@ function tick(now) {
   if (dt < 0) { S.last = now; return; }
   if (dt < 0.2) return;
   S.last = now;
+  if (dt >= 180) S.mibQuiet = now + 10 * 60000;   // 3時間 以上 るすに したら、帰ってきて 10分は 黒い服の人も できごとも 来ない
   dt = Math.min(dt, 60 * 24 * 7);              // 7日より ながく るすでも 計算は 7日ぶんまで(しなない・いえでしない)
   hoikuList().forEach(function (q) { hoikuStep(q, dt); });
-  S.pets.forEach(function (q) { if (q.place === 'rest' && q.stage >= 0) nakaTime(q, dt * 1.5 / 1440); if (q.place === 'niwa') nakaTime(q, dt * 2 / 1440); });
+  S.pets.forEach(function (q) { if (q.place === 'rest' && q.stage >= 0) nakaTime(q, dt * 1.5 / 1440); if (q.place === 'niwa') { nakaTime(q, dt * 2 / 1440); q.exp += dt * NIWA_EXP_DAY / 1440; growTo(q); } });
   S.ayashi = clamp((S.ayashi || 0) - dt / 6, 0, 100);
   var p = P();
   if (!p || p.stage < 0) return;
@@ -134,10 +154,10 @@ function hoikuStep(p, minutes) {
   if (p.stage >= 2) return;
   p.exp += minutes / 5 * 0.12;
   p.care.sleep += minutes / 600;
-  var g, n = 0;
-  while ((g = growTo(p)) && n++ < 3) {   // 長い るすでも 段階を くり返して 育つ
+  var g = growTo(p);
+  if (g && g.to) {
     EVQ.push({ t: 'hoiku', uid: p.uid, to: g.to });
-    if (g.to === 2) { p.place = 'niwa'; S.cnt.niwa++; EVQ.push({ t: 'toNiwa', uid: p.uid }); break; }   // 成体は うら庭へ(ほいくえんの 枠を あける)
+    if (g.to === 2) { p.place = 'niwa'; S.cnt.niwa++; EVQ.push({ t: 'toNiwa', uid: p.uid }); }   // 成体は うら庭へ(ほいくえんの 枠を あける)
   }
 }
 /* ようすを 見に行く(ほいくえんの子 1日1回)。えらんだ お世話で 変異が かわる */
@@ -161,6 +181,7 @@ function addXP(n) {
 }
 function missionProg(id, n) {
   newDayCheck();
+  weekProg(id, n);
   S.mis.list.forEach(function (m) { if (m.id === id && !m.done) { m.prog = Math.min(m.goal, m.prog + (n || 1)); if (m.prog >= m.goal) { m.done = true; EVQ.push({ t: 'misdone', text: m.text }); } } });
 }
 
@@ -211,6 +232,7 @@ function mibDay(now) {
 }
 function mibReady(now) {
   now = now || Date.now(); var p = P(); if (!p || p.stage < 0 || p.place !== 'home') return false;
+  if (now < (S.mibQuiet || 0)) return false;
   var m = mibDay(now);
   if (S.ayashi >= 100 && m.n < 4) return true;
   return m.n < m.plan && now >= m.next;
@@ -245,7 +267,7 @@ function mibResolve(spot, ms) {   // spot = 場所の id('' は 時間切れ)
   var c = S.mibCur || { t: [], spots: [] }, p = petByUid(c.uid) || P(), why = spot ? (spot === c.lucky ? '' : mibWhy(spot, c.t)) : 'time', ok = !why, sp = p ? spById(p.sid) : null, sd = spot ? mibSpot(spot) : null, res = { ok: ok, spot: spot };
   if (ok) {
     var fast = ms != null && ms < 2500;
-    S.ayashi = Math.max(0, (S.ayashi || 0) - 55); S.coins += fast ? 40 : 30; S.cnt.mib++; res.coin = fast ? 40 : 30; res.fast = fast;
+    S.ayashi = Math.max(0, (S.ayashi || 0) - 55); S.coins += fast ? 40 : 30; S.cnt.mib++; weekProg('mib'); res.coin = fast ? 40 : 30; res.fast = fast;
     var good = sd.good && c.t.indexOf(sd.good[0]) >= 0;
     res.text = good ? sd.good[1] : pick(sd.ok); res.bye = pick(MIB_BYE);
     addDiary(pick(MIB_DIARY_OK).replace('{spot}', sd.name));
@@ -277,18 +299,25 @@ function talkLines(sp, p, k) { var L = TRANS[k].slice(); if (k === 'normal') L =
 /* 日常の できごと(1日 2回まで。家に いる 子が 起きている とき) */
 function evtReady(now) {
   now = now || Date.now(); var p = P(); if (!p || p.stage < 0 || p.place !== 'home' || p.sleep) return false;
+  if (now < (S.mibQuiet || 0)) return false;
   var e = S.evt, d = today();
   if (e.d !== d) { e.d = d; e.n = 0; e.next = now + (3 + Math.random() * 9) * 60000; }
   return e.n < 2 && now >= e.next;
 }
+function evtPool() {   // 季節の できごとは その月だけ。まだ 見ていない できごとが 出やすい
+  var m = new Date().getMonth() + 1;
+  return EVENTS.filter(function (x) { return !x.mon || x.mon.indexOf(m) >= 0; });
+}
 function evtStart() {
-  var e = S.evt, L = EVENTS.filter(function (x) { return x.id !== e.last; }), ev = pick(L);
+  var e = S.evt, L = evtPool().filter(function (x) { return x.id !== e.last; }), un = L.filter(function (x) { return !S.evtSeen[x.id]; });
+  var ev = un.length && Math.random() < 0.6 ? pick(un) : pick(L);
   e.n++; e.last = ev.id; e.next = Date.now() + (30 + Math.random() * 80) * 60000; save(); return ev;
 }
 function evtChoose(id, k) {
   var ev = null, i; for (i = 0; i < EVENTS.length; i++) if (EVENTS[i].id === id) ev = EVENTS[i]; if (!ev) return null;
   var c = ev[k === 'b' ? 'b' : 'a'], p = P();
   addAyashi(c[2]); if (c[3]) S.coins = Math.max(0, S.coins + c[3]); if (p && c[4]) gain(p, 'happy', c[4]); if (p && c[4] > 0) addNaka(p, 1);
+  S.evtSeen[id] = 1; S.cnt.evt++; missionProg('evt'); checkAch();
   save(); return { text: c[1], ay: c[2], coin: c[3] };
 }
 function act(type, arg) {
@@ -375,24 +404,42 @@ function decideAdult(p) {
   var good = p.place === 'home' && p.sickN === 0 && p.neglect < 60 && p.naka >= 60;
   p.shiny = p.shinyEgg || Math.random() < (good ? 0.2 : p.place === 'home' ? 0.03 : 0);
 }
-function growTo(p) {   // 成長できたら 段階を 上げる(ほいくえん でも つかう)
+function growTo(p) {   // 育ちレベルが 上がったら 見た目を 1つ かえる(ほいくえん・うら庭 でも つかう)
+  if (!p || p.stage < 0) return null;
   discover(p.sid);   // 念のため(図鑑の記録が なくても こわれないように)
-  if (p.stage === 0 && p.exp >= GROW_EXP[0]) { p.stage = 1; S.owned[p.sid].raised[1] = 1; addXP(20); return { to: 1 }; }
-  if (p.stage === 1 && p.exp >= GROW_EXP[1]) {
-    p.stage = 2; var o = S.owned[p.sid]; o.raised[1] = 1; o.raised[2] = 1;
-    decideAdult(p);
-    o.forms[p.form] = 1; o.pers[p.pers] = 1;
-    if (p.shiny) { o.shiny = 1; S.cnt.shiny++; }
-    S.cnt.adult++; addXP(30); checkAch();
-    return { to: 2, pers: p.pers, form: p.form, shiny: p.shiny };
+  var nl = Math.min(LV_MAX, lvFromExp(p.exp)), from = p.lv || 1;
+  if (nl <= from) return null;
+  var o = S.owned[p.sid], g = { from: from, lv: nl, to: null, ms: 0, texts: [] };
+  p.lv = nl;
+  for (var l = from + 1; l <= nl; l++) {
+    if (l === 10 && p.stage < 1) { p.stage = 1; o.raised[1] = 1; addXP(20); g.to = 1; }
+    if (l === 25 && p.stage < 2) {
+      p.stage = 2; o.raised[1] = 1; o.raised[2] = 1;
+      decideAdult(p);
+      o.forms[p.form] = 1; o.pers[p.pers] = 1;
+      if (p.shiny) { o.shiny = 1; S.cnt.shiny++; }
+      S.cnt.adult++; addXP(30); g.to = 2; g.pers = p.pers; g.form = p.form; g.shiny = p.shiny;
+    }
+    if (LV_MS.indexOf(l) >= 0) {
+      g.ms = l; if (!o.ms) o.ms = {};
+      if (!o.ms[l]) o.ms[l] = { f: p.form, p: p.pers, s: p.shiny ? 1 : 0, d: today() };
+      if (l >= 50) { addXP(l); S.cnt['lv' + l] = (S.cnt['lv' + l] || 0) + 1; }
+      if (l === 100) { o.l100 = o.l100 || today(); }
+    }
+    g.texts.push(lvChangeText(spById(p.sid), l, p.form, p.pers));
+    S.cnt.lvup = (S.cnt.lvup || 0) + 1;
   }
-  return null;
+  missionProg('lvup', nl - from);
+  o.lvMax = Math.max(o.lvMax || 1, nl);
+  checkAch();
+  return g;
 }
 function checkGrow(p) {
   if (!p || p.stage < 0 || p.sleep) return null;
   var g = growTo(p); if (g) save(); return g;
 }
 function canTabidachi(p) { return p && p.stage === 2 && p.naka >= KIKAN_NAKA; }
+function petLv(p) { return p.stage < 0 ? 0 : (p.lv || 1); }
 function tabidachi(uid) {
   var p = petByUid(uid); if (!canTabidachi(p)) return null;
   S.stamps.push({ sid: p.sid, pers: p.pers, form: p.form, shiny: p.shiny, date: today() });
@@ -440,7 +487,7 @@ function niwaPat(uid) {
   var p = petByUid(uid); if (!p || p.place !== 'niwa') return null;
   if (S.niwaDay.date !== today()) S.niwaDay = { date: today(), n: 0 };
   if (S.niwaDay.n >= NIWA_VISIT_CAP) return { ok: false };
-  S.niwaDay.n++; p.naka = clamp(p.naka + 1, 0, 100); S.coins += 3; save(); return { ok: true, naka: p.naka };
+  S.niwaDay.n++; p.naka = clamp(p.naka + 1, 0, 100); S.coins += 3; missionProg('niwa'); save(); return { ok: true, naka: p.naka };
 }
 function fromHoiku(uid) { var p = petByUid(uid); if (!p) return; tick(); p.place = 'rest'; save(); }
 function eggBack(uid) {   // たまごを かけらに もどす
@@ -451,6 +498,12 @@ function eggBack(uid) {   // たまごを かけらに もどす
 }
 function bulkBackList() {   // まとめて もどせる たまご(もう かえしたことの ある子・ピカピカと季節の子は のこす)
   return eggList().filter(function (p) { var o = S.owned[p.sid], sp = spById(p.sid); return o && o.raised[0] && !p.shinyEgg && !sp.limited; });
+}
+function eggBackSel(uids) {   // えらんだ たまごを まとめて かけらに もどす
+  var k = 0, ids = {}, n = 0;
+  eggList().forEach(function (p) { if (uids.indexOf(p.uid) >= 0) { ids[p.uid] = 1; k += KAKERA_BACK[spById(p.sid).r - 1]; n++; } });
+  S.pets = S.pets.filter(function (p) { return !ids[p.uid]; });
+  S.kakera += k; S.cnt.back += n; save(); return { n: n, k: k };
 }
 function eggBackAll() {
   var L = bulkBackList(), k = 0, ids = {};
@@ -567,11 +620,25 @@ function achCond(id) {
     case 'room5': return S.cnt.buy >= 5;
     case 'pet100': return S.cnt.pet >= 100;
     case 'pet500': return S.cnt.pet >= 500;
-    case 'lv10': return S.level >= 10; case 'lv20': return S.level >= 20;
+    case 'lv10': return S.level >= 10; case 'lv20': return S.level >= 20; case 'lv30': return S.level >= 30;
+    case 'plv50': return lvTopCount(50) >= 1; case 'plv75': return lvTopCount(75) >= 1; case 'plv100': return lvTopCount(100) >= 1; case 'plv100x3': return lvTopCount(100) >= 3;
+    case 'lvup100': return S.cnt.lvup >= 100; case 'lvup500': return S.cnt.lvup >= 500;
+    case 'fuse1': return S.cnt.fuse >= 1; case 'fuse10': return S.cnt.fuse >= 10; case 'fuse30': return S.cnt.fuse >= 30;
+    case 'fsp1': return fspCount() >= 1; case 'fsp10': return fspCount() >= 10; case 'fsp36': return fspCount() >= FUSE_SP.length;
+    case 'photo1': return S.cnt.photo >= 1; case 'photo30': return S.cnt.photo >= 30;
+    case 'room3': return S.bg.have.filter(function (r) { return r.indexOf('k_') < 0; }).length >= 3;
+    case 'room5b': return S.bg.have.indexOf('ship') >= 0;
+    case 'roomall': return S.bg.have.length >= ROOMS.length;
+    case 'week1': return S.week.n >= 1; case 'week10': return S.week.n >= 10;
+    case 'evt20': return S.cnt.evt >= 20; case 'evtall': return EVENTS.every(function (e) { return S.evtSeen[e.id]; });
+    case 'niwa10': return S.cnt.niwa >= 10;
   }
   return false;
 }
+function lvTopCount(l) { var n = 0, k; for (k in S.owned) if ((S.owned[k].lvMax || 0) >= l) n++; return n; }
+function fspCount() { return FUSE_SP.filter(function (s) { return S.owned[s.id]; }).length; }
 function checkAch() {
+  roomCheck();
   ACHS.forEach(function (a) {
     if (!S.ach[a.id] && achCond(a.id)) { S.ach[a.id] = Date.now(); S.coins += a.coin; if (a.kakera) S.kakera += a.kakera; EVQ.push({ t: 'ach', a: a }); }
   });
@@ -599,4 +666,77 @@ function gameReward(kind, score, coin) {
   }
   checkAch(); save();
   return { coin: coin, full: full };
+}
+
+/* ---------- 背景(部屋が 広がる) ---------- */
+function roomCheck() {
+  ROOMS.forEach(function (r) { if (S.bg.have.indexOf(r.id) < 0 && roomOpen(r)) { S.bg.have.push(r.id); EVQ.push({ t: 'room', r: r }); } });
+}
+function setBg(id) { if (S.bg.have.indexOf(id) < 0) return false; S.bg.cur = id; save(); return true; }
+
+/* ---------- 毎週の チャレンジ ---------- */
+function weekKey(d) { d = d ? new Date(d) : new Date(); var w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return today(d); }   // その週の 月曜
+function weekCheck() {
+  var k = weekKey();
+  if (S.week.k !== k) {
+    var pool = WEEKLY.slice(), list = [];
+    while (list.length < 3) { var m = pool.splice(rnd(pool.length), 1)[0]; list.push({ id: m.id, text: m.text, goal: m.goal, prog: 0, done: false, got: false }); }
+    S.week = { k: k, list: list, all: false, n: S.week.n || 0 };
+  }
+  return S.week;
+}
+function weekProg(id, n) {
+  if (!S || !S.week) return; weekCheck();
+  S.week.list.forEach(function (m) { if (m.id === id && !m.done) { m.prog = Math.min(m.goal, m.prog + (n || 1)); if (m.prog >= m.goal) { m.done = true; EVQ.push({ t: 'weekdone', text: m.text }); } } });
+}
+function claimWeek(i) {
+  weekCheck(); var m = S.week.list[i]; if (!m || !m.done || m.got) return null;
+  m.got = true; S.coins += WEEK_COIN; S.kakera += WEEK_KAKERA; addXP(40); var r = { coin: WEEK_COIN, kakera: WEEK_KAKERA, ticket: 0 };
+  if (!S.week.all && S.week.list.every(function (x) { return x.got; })) { S.week.all = true; S.week.n++; S.tickets++; r.ticket = 1; }
+  checkAch(); save(); return r;
+}
+function weekBadge() { weekCheck(); return S.week.list.some(function (m) { return m.done && !m.got; }); }
+
+/* ---------- 合体 ---------- */
+function canFuse(p) { return !!p && p.stage >= 2 && p.place !== 'egg' && p.fuseD !== today(); }
+function fuseWhy(a, b) {
+  if (!a || !b || a.uid === b.uid) return '2ひきえらんでね';
+  if (a.stage < 2 || b.stage < 2) return 'Lv25(成体)から合体できるよ';
+  if (a.fuseD === today() || b.fuseD === today()) return '合体は1ぴき1日1回まで。あしたまた来てね';
+  if (S.kakera < FUSE_COST) return '宇宙のかけらが' + FUSE_COST + 'こいるよ';
+  if (eggList().length >= MAX_EGGS) return 'あずかり所のたまごがいっぱい';
+  return '';
+}
+function fuseChance(a, b) {   // 特別な子が 生まれる 見こみ(%)
+  var sa = spById(a.sid), sb = spById(b.sid), sp = fuseSpecialFor(sa.kei, sb.kei); if (!sp) return 0;
+  var la = petLv(a), lb = petLv(b);
+  if (la >= FUSE_SP_LV && lb >= FUSE_SP_LV) return S.owned[sp.id] ? 50 : 100;
+  return 20;
+}
+function fuse(ua, ub) {
+  var a = petByUid(ua), b = petByUid(ub), why = fuseWhy(a, b); if (why) return { ok: false, msg: why };
+  tick();
+  var sa = spById(a.sid), sb = spById(b.sid), sp = fuseSpecialFor(sa.kei, sb.kei), sid, special = false;
+  if (sp && Math.random() * 100 < fuseChance(a, b)) { sid = sp.id; special = true; }
+  else {
+    sid = fspFind(sa.id, sb.id);
+    if (!sid) { sid = 200000 + (S.fuse.next++); FSP[sid] = { a: sa.id, b: sb.id }; S.fsp = FSP; }
+  }
+  var isNew = !S.owned[sid], egg = addEggToStore(sid, a.shiny && b.shiny);
+  if (!egg) return { ok: false, msg: 'あずかり所のたまごがいっぱい' };
+  egg.fuseP = [a.sid, b.sid];
+  discover(sid); S.owned[sid].fz = [sa.id, sb.id];
+  S.kakera -= FUSE_COST; a.fuseD = b.fuseD = today(); S.cnt.fuse++;
+  S.fuse.log.unshift({ a: sa.id, b: sb.id, sid: sid, d: today() }); if (S.fuse.log.length > 80) S.fuse.log.length = 80;
+  addXP(20); weekProg('fuse'); checkAch(); save();
+  return { ok: true, sid: sid, special: special, isNew: isNew, egg: egg };
+}
+
+/* ---------- 写真アルバム ---------- */
+function takePhoto() {
+  var p = P(); if (!p || p.stage < 0) return null;
+  var ph = { sid: p.sid, lv: petLv(p), f: p.form, p: p.pers, s: p.shiny ? 1 : 0, d: today(), bg: S.bg.cur, n: p.nick || spById(p.sid).name, sky: '' };
+  S.album.unshift(ph); if (S.album.length > ALBUM_MAX) S.album.length = ALBUM_MAX;
+  p.photo = (p.photo || 0) + 1; S.cnt.photo++; missionProg('photo'); addXP(3); checkAch(); save();
+  return ph;
 }
