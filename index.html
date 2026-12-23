@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffc2dc">
+<title>ふわもち育て</title>
+<meta name="description" content="たまごから生まれる 120種の ふわもちを育てて集めよう。ガチャも ぜんぶ無料で そろう、のんびり育成ゲーム。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ふわもち">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ふわもち育て">
+<meta property="og:description" content="たまごから生まれる 120種の ふわもちを育てて集めよう。ガチャも ぜんぶ無料で そろう、のんびり育成ゲーム。">
+<meta property="og:image" content="https://roguepink.github.io/fuwamochi/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button class="lv" type="button" data-act="profile"><b>Lv.<span id="lvNum">1</span></b><span class="xp"><i id="xpBar"></i></span><small id="ttl">はじめての おせわ</small></button>
+    <div class="money"><span><i class="cn"></i> <b id="coin">0</b></span><span>🧩 <b id="kak">0</b></span><span id="tkW">🎫 <b id="tk">0</b></span></div>
+    <button class="ic" type="button" data-act="settings" aria-label="せってい">⚙️</button>
+  </header>
+  <div id="main">
+    <section id="scr-home" class="scr on">
+      <div id="status"></div>
+      <div id="room"></div>
+      <div id="acts">
+        <button class="act" type="button" data-act="food" data-k="gohan" id="a-feed"><span>🍙</span>ごはん</button>
+        <button class="act" type="button" data-act="food" data-k="oyatsu" id="a-snack"><span>🍰</span>おやつ</button>
+        <button class="act" type="button" data-act="care" data-k="ball" id="a-ball"><span>⚽</span>ボール</button>
+        <button class="act" type="button" data-act="care" data-k="bath" id="a-bath"><span>🛁</span>おふろ</button>
+        <button class="act" type="button" data-act="care" data-k="clean" id="a-clean"><span>🧹</span>そうじ</button>
+        <button class="act" type="button" data-act="care" data-k="lights" id="a-lights"><span>💡</span>でんき</button>
+        <button class="act" type="button" data-act="care" data-k="med" id="a-med"><span>💊</span>くすり</button>
+        <button class="act" type="button" data-act="care" data-k="pet" id="a-pet"><span>🤚</span>なでる</button>
+      </div>
+    </section>
+    <section id="scr-play" class="scr"><div class="scroll" id="playBody"></div></section>
+    <section id="scr-gacha" class="scr"><div class="scroll" id="gachaBody"></div></section>
+    <section id="scr-zukan" class="scr"><div class="scroll" id="zukanBody"></div></section>
+    <section id="scr-nakama" class="scr"><div class="scroll" id="nakamaBody"></div></section>
+  </div>
+  <nav id="tabs">
+    <button type="button" data-tab="home" class="on" id="t-home"><span>🏠</span>おうち</button>
+    <button type="button" data-tab="play" id="t-play"><span>🎮</span>ゲーム</button>
+    <button type="button" data-tab="gacha" id="t-gacha"><span>🥚</span>ガチャ</button>
+    <button type="button" data-tab="zukan" id="t-zukan"><span>📖</span>ずかん</button>
+    <button type="button" data-tab="nakama" id="t-nakama"><span>💞</span>なかま</button>
+  </nav>
+</div>
+<div id="sheet" class="hidden"><div class="sbg" data-act="close"></div><div class="sbox"><button class="sx" type="button" data-act="close" aria-label="とじる">×</button><div id="sheetBody"></div></div></div>
+<div id="toasts"></div>
+<div id="tut" class="hidden"><div class="tut-ring"></div><div class="tut-hand">👆</div><div class="tut-msg"></div></div>
+<div id="mg" class="hidden"></div>
+<noscript><p style="padding:20px">このゲームは JavaScript を オンにすると あそべます。</p></noscript>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/core.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/games.js"></script>
+<script>
+'use strict';
+// LINE の中で開いたときだけ、1回だけ案内する(LINE の中は画面が小さく、ホーム画面にも入れられない)
+(function () {
+  var seenKey = 'fuwamochi-line-tip', seen = false;
+  try { seen = localStorage.getItem(seenKey) === '1'; } catch (e) {}
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (!/\bLine\//i.test(navigator.userAgent) || standalone || seen) return;
+  var bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(64px + env(safe-area-inset-top,0px));z-index:99999;background:#fffaf0;color:#1b1430;border:3px solid #1b1430;border-radius:14px;padding:10px 40px 10px 12px;font:700 13px/1.5 system-ui,sans-serif';
+  bar.textContent = 'LINEの中だと画面が小さめです。右下の「…」(または右上の︙)から「ブラウザで開く」を選ぶと、大きく遊べて、ホーム画面にも入れられます。';
+  var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'とじる'); x.textContent = '×';
+  x.style.cssText = 'position:absolute;top:4px;right:6px;width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;font:900 20px/1 system-ui;color:#1b1430;cursor:pointer';
+  x.addEventListener('click', function () { try { localStorage.setItem(seenKey, '1'); } catch (e) {} bar.remove(); });
+  bar.appendChild(x); addEventListener('load', function () { document.body.appendChild(bar); setTimeout(function () { try { localStorage.setItem(seenKey, '1'); } catch (e) {} bar.remove(); }, 8000); });   // 8秒で消す(遊ぶ画面の合図にかぶらないように。2026-11-14 daruma)
+})();
+
+// ホーム画面に入れられる(アプリのように開く)ための登録。file:// や 登録できない所では 何もしない
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+<script>
+  // はじめの画面(Google Play 風: インストール / このまま遊ぶ)。install.js が出す。ホーム画面から開いたときは出ない
+  window.INSTALL_GATE = { id: 'fuwamochi', name: 'ふわもち育て', icon: 'icon-192.png', color: '#ff6fae',
+    tagline: 'たまごから そだてる、ぷにぷにの なかまたち',
+    desc: 'たまごから生まれる 120種の ふわもちを育てて集めよう。ごはん・おふろ・おやすみ…お世話のしかたで、おとなになったときの せいかくや色が かわります。ガチャも ぜんぶ無料で そろう、のんびり育成ゲーム。',
+    points: ['120種の かわいい ふわもち。あかちゃん→こども→おとなで 見た目が かわる', 'ミニゲーム・毎日のミッション・ログインボーナスで コインが たまる', 'お金は いっさい かからない。ダブっても「かけら」で 好きなこと こうかん'],
+    shots: [], badges: ['無料', '広告なし', '登録なし'], onPlay: function () { if (window.UI) UI.onGateClose(); } };
+</script>
+<script src="install.js"></script>
+</body>
+</html>
