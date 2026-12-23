@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ffc2dc">
 <title>ふわもち育て</title>
-<meta name="description" content="たまごから生まれる 120種の ふわもちを育てて集めよう。ガチャも ぜんぶ無料で そろう、のんびり育成ゲーム。">
+<meta name="description" content="たまごから生まれる120種のふわもちを育てて集めよう。お世話のしかたで、おとなのすがたが変わる。ぜんぶ無料でそろう、のんびり育成ゲーム。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ふわもち育て">
-<meta property="og:description" content="たまごから生まれる 120種の ふわもちを育てて集めよう。ガチャも ぜんぶ無料で そろう、のんびり育成ゲーム。">
+<meta property="og:description" content="たまごから生まれる120種のふわもちを育てて集めよう。お世話のしかたで、おとなのすがたが変わる。ぜんぶ無料でそろう、のんびり育成ゲーム。">
 <meta property="og:image" content="https://roguepink.github.io/fuwamochi/ogp.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -25,9 +25,9 @@
 <body>
 <div id="app">
   <header id="top">
-    <button class="lv" type="button" data-act="profile"><b>Lv.<span id="lvNum">1</span></b><span class="xp"><i id="xpBar"></i></span><small id="ttl">はじめての おせわ</small></button>
+    <button class="lv" type="button" data-act="profile"><b>Lv.<span id="lvNum">1</span></b><span class="xp"><i id="xpBar"></i></span><small id="ttl">しょうごう なし</small></button>
     <div class="money"><span><i class="cn"></i> <b id="coin">0</b></span><span>🧩 <b id="kak">0</b></span><span id="tkW">🎫 <b id="tk">0</b></span></div>
-    <button class="ic" type="button" data-act="settings" aria-label="せってい">⚙️</button>
+    <button class="ic" type="button" data-act="settings" aria-label="設定">⚙️</button>
   </header>
   <div id="main">
     <section id="scr-home" class="scr on">
@@ -39,7 +39,7 @@
         <button class="act" type="button" data-act="care" data-k="ball" id="a-ball"><span>⚽</span>ボール</button>
         <button class="act" type="button" data-act="care" data-k="bath" id="a-bath"><span>🛁</span>おふろ</button>
         <button class="act" type="button" data-act="care" data-k="clean" id="a-clean"><span>🧹</span>そうじ</button>
-        <button class="act" type="button" data-act="care" data-k="lights" id="a-lights"><span>💡</span>でんき</button>
+        <button class="act" type="button" data-act="care" data-k="lights" id="a-lights"><span>💡</span>ねかす</button>
         <button class="act" type="button" data-act="care" data-k="med" id="a-med"><span>💊</span>くすり</button>
         <button class="act" type="button" data-act="care" data-k="pet" id="a-pet"><span>🤚</span>なでる</button>
       </div>
@@ -53,7 +53,7 @@
     <button type="button" data-tab="home" class="on" id="t-home"><span>🏠</span>おうち</button>
     <button type="button" data-tab="play" id="t-play"><span>🎮</span>ゲーム</button>
     <button type="button" data-tab="gacha" id="t-gacha"><span>🥚</span>ガチャ</button>
-    <button type="button" data-tab="zukan" id="t-zukan"><span>📖</span>ずかん</button>
+    <button type="button" data-tab="zukan" id="t-zukan"><span>📖</span>図鑑</button>
     <button type="button" data-tab="nakama" id="t-nakama"><span>💞</span>なかま</button>
   </nav>
 </div>
@@ -61,7 +61,7 @@
 <div id="toasts"></div>
 <div id="tut" class="hidden"><div class="tut-ring"></div><div class="tut-hand">👆</div><div class="tut-msg"></div></div>
 <div id="mg" class="hidden"></div>
-<noscript><p style="padding:20px">このゲームは JavaScript を オンにすると あそべます。</p></noscript>
+<noscript><p style="padding:20px">このゲームは JavaScript をオンにすると遊べます。</p></noscript>
 <script src="js/data.js"></script>
 <script src="js/art.js"></script>
 <script src="js/sound.js"></script>
@@ -93,9 +93,9 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 <script>
   // はじめの画面(Google Play 風: インストール / このまま遊ぶ)。install.js が出す。ホーム画面から開いたときは出ない
   window.INSTALL_GATE = { id: 'fuwamochi', name: 'ふわもち育て', icon: 'icon-192.png', color: '#ff6fae',
-    tagline: 'たまごから そだてる、ぷにぷにの なかまたち',
-    desc: 'たまごから生まれる 120種の ふわもちを育てて集めよう。ごはん・おふろ・おやすみ…お世話のしかたで、おとなになったときの せいかくや色が かわります。ガチャも ぜんぶ無料で そろう、のんびり育成ゲーム。',
-    points: ['120種の かわいい ふわもち。あかちゃん→こども→おとなで 見た目が かわる', 'ミニゲーム・毎日のミッション・ログインボーナスで コインが たまる', 'お金は いっさい かからない。ダブっても「かけら」で 好きなこと こうかん'],
+    tagline: 'たまごから育てる、ぷにぷにのなかまたち',
+    desc: 'たまごから生まれる120種のふわもちを育てて集めよう。ごはん・おふろ・おやすみ…お世話のしかたで、おとなになったときの性格やすがたが変わります。ガチャもぜんぶ無料でそろう、のんびり育成ゲーム。',
+    points: ['120種のかわいいふわもち。あかちゃん→こども→おとなで形が変わり、おとなのすがたは1種に3通り', '毎日のお世話・ミッション・プレゼントで、毎日少しずつ集まる', 'お金はいっさいかからない。ダブっても「かけら」で好きな子と交換'],
     shots: [], badges: ['無料', '広告なし', '登録なし'], onPlay: function () { if (window.UI) UI.onGateClose(); } };
 </script>
 <script src="install.js"></script>
