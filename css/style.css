@@ -477,3 +477,86 @@ input { -webkit-user-select: text; user-select: text; }
 .bubble { white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 124px); left: calc(50% - 22px); line-height: 1.45; overflow: visible; text-overflow: clip; }
 .ayashi span { background: #d6cfe4; box-shadow: inset 0 1px 2px rgba(40, 20, 60, .25); }
 .ayashi:after { content: "あやしまれ"; font-size: 9px; font-weight: 900; color: #5f5a78; margin-left: 4px; }
+
+/* ===== 5回目: 大きな 変態の 演出・黒い服の人ミニゲーム・できごと ===== */
+.bigfx { position: fixed; inset: 0; z-index: 95; background: radial-gradient(circle at 50% 45%, #3a1d6a 0, #120c24 70%); display: flex; align-items: center; justify-content: center; overflow: hidden; animation: bfIn .25s ease-out; }
+.bigfx img { position: absolute; left: 50%; top: 44%; width: 220px; margin: -110px 0 0 -110px; }
+.bigfx .old { animation: bfShake 1.45s ease-in forwards; }
+.bigfx .nw { transform: scale(0); animation: bfPop .7s cubic-bezier(.3, 1.6, .5, 1) 1.5s forwards; }
+.bigfx .rays { position: absolute; left: 50%; top: 44%; width: 900px; height: 900px; margin: -450px 0 0 -450px; opacity: 0; background: repeating-conic-gradient(rgba(200, 255, 58, .32) 0 10deg, transparent 10deg 22deg); border-radius: 50%; animation: bfRays 4s linear 1.4s forwards; }
+.bigfx .shards i { position: absolute; left: 50%; top: 44%; width: 26px; height: 18px; margin: -9px 0 0 -13px; background: #e8dcc0; border: 3px solid #3a2a20; border-radius: 4px 12px 3px 10px; opacity: 0; animation: bfShard .9s ease-out 1.45s forwards; }
+.bigfx .ttl { position: absolute; left: 0; right: 0; top: calc(44% + 120px); text-align: center; font-size: 30px; font-weight: 900; color: #fff; text-shadow: 0 0 10px #c8ff3a, 0 3px 0 #3a1d6a; transform: scale(0); animation: bfPop .5s cubic-bezier(.3, 1.6, .5, 1) 2s forwards; }
+.bigfx .ttl small { display: block; font-size: 18px; color: #fff36a; }
+.bigfx .skip { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 18px); left: 0; right: 0; text-align: center; color: rgba(255, 255, 255, .6); font-size: 13px; font-weight: 700; }
+.bigfx.f-puni .nw { animation: bfPop .7s cubic-bezier(.3, 1.6, .5, 1) 1.5s forwards, bfJiggle .5s ease-in-out 2.2s 4; }
+.bigfx.f-hero .rays { background: repeating-conic-gradient(rgba(255, 80, 80, .35) 0 8deg, transparent 8deg 20deg); }
+.bigfx.f-hero .nw { animation: bfPop .5s cubic-bezier(.3, 1.6, .5, 1) 1.5s forwards, bfHit .12s linear 2s 8; }
+.bigfx.f-hime .rays { background: repeating-conic-gradient(rgba(255, 246, 168, .5) 0 12deg, transparent 12deg 24deg); }
+.bigfx.f-hime .nw { animation: bfPop .7s cubic-bezier(.3, 1.6, .5, 1) 1.5s forwards, bfGlow 1s ease-in-out 2.2s 3; }
+.bigfx.shiny { animation: bfIn .25s ease-out, bfHue 2s linear 1.5s infinite; }
+@keyframes bfIn { from { opacity: 0; } }
+@keyframes bfShake { 0% { transform: none; } 20% { transform: translateX(-4px) rotate(-3deg); } 40% { transform: translateX(6px) rotate(4deg) scale(1.03); } 60% { transform: translateX(-8px) rotate(-6deg) scale(1.06); } 80% { transform: translateX(10px) rotate(7deg) scale(1.1); filter: brightness(1.6); } 100% { transform: scale(1.3); opacity: 0; filter: brightness(3); } }
+@keyframes bfPop { 0% { transform: scale(0) rotate(-20deg); } 100% { transform: scale(1); } }
+@keyframes bfRays { 0% { opacity: 0; transform: rotate(0); } 10% { opacity: 1; } 100% { opacity: .8; transform: rotate(120deg); } }
+@keyframes bfShard { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1.6)) rotate(200deg); } }
+@keyframes bfJiggle { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.18, .84); } 60% { transform: scale(.9, 1.12); } }
+@keyframes bfHit { 0%, 100% { transform: translate(0); } 50% { transform: translate(5px, -3px); } }
+@keyframes bfGlow { 0%, 100% { filter: drop-shadow(0 0 0 #fff6a8); } 50% { filter: drop-shadow(0 0 24px #fff6a8) brightness(1.25); } }
+@keyframes bfHue { to { filter: hue-rotate(360deg); } }
+.mibpet { display: flex; align-items: center; gap: 10px; background: #f4fbea; border-radius: 14px; padding: 6px 10px; margin: 6px 0; }
+.mibpet img { width: 74px; flex: none; }
+.mibt { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.mibt small { width: 100%; font-weight: 800; color: #6a5a7a; }
+.mibt span { background: #3a2450; color: #fff; font-size: 13px; font-weight: 800; border-radius: 999px; padding: 3px 10px; }
+.mibbar { height: 12px; border-radius: 6px; background: #e4dcef; overflow: hidden; }
+.mibbar i { display: block; height: 100%; width: 100%; background: #7ad84a; transition: width .1s linear; }
+.mibbar i.hot { background: #ff4a6a; }
+.evt { text-align: center; }
+.evt .evemo { font-size: 44px; line-height: 1; animation: wiggle .4s ease-in-out 3; }
+.evt img { width: 120px; display: block; margin: 0 auto; }
+.evt p { font-size: 16px; line-height: 1.7; margin: 6px 0; }
+.evbtns { display: flex; gap: 8px; margin-top: 8px; } .evbtns .btn { flex: 1; font-size: 15px; padding: 12px 6px; }
+.btn.pink { background: linear-gradient(#a8f05a, #5ab82a); box-shadow: 0 4px 0 #3a7a1a; }
+/* 人間に変装 */
+.henso { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 8px 10px; }
+.henso .hcall { font-size: 19px; font-weight: 900; color: #d6249f; min-height: 30px; text-align: center; }
+.henso .timer { margin: 4px 0 6px; }
+.hstage { position: relative; width: 170px; height: 170px; flex: none; }
+.hstage img { width: 100%; }
+.hwear span { position: absolute; font-size: 40px; line-height: 1; animation: hsPut .25s ease-out; }
+.hwear .w-hat { left: 50%; top: -8px; margin-left: -20px; font-size: 48px; }
+.hwear .w-glass { left: 50%; top: 34%; margin-left: -22px; font-size: 46px; }
+.hwear .w-glove { left: -6px; top: 52%; } .hwear .w-make { right: 4px; top: 30%; }
+.hwear .w-mask { left: 50%; top: 56%; margin-left: -20px; } .hwear .w-hanka { right: 18px; top: 64%; font-size: 30px; } .hwear .w-pants { left: 50%; bottom: -6px; margin-left: -20px; }
+@keyframes hsPut { from { transform: scale(2.2); opacity: 0; } }
+.hfeat { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 34px; margin: 6px 0; }
+.hfeat span { background: #3a2450; color: #fff; font-weight: 800; font-size: 15px; border-radius: 999px; padding: 5px 12px; }
+.hfeat span.ok { background: #5ab82a; }
+.hitems { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; max-width: 380px; margin-top: auto; padding-bottom: 6px; }
+.hitems button { background: #fff; border-radius: 14px; padding: 6px 2px; font-size: 12px; font-weight: 800; color: #3a2450; box-shadow: 0 3px 0 #cfe6b8; line-height: 1.3; }
+.hitems button span { display: block; font-size: 28px; }
+.hitems button:active { transform: translateY(2px); box-shadow: 0 1px 0 #cfe6b8; }
+/* あっちむいて: ビームが 文字と 時間バーに かぶらない */
+.look .call, .look .timer { position: relative; z-index: 3; }
+.look .call { text-shadow: 0 0 6px #fff, 0 0 3px #fff; }
+.look .lp { margin-top: 14px; }
+.look .lp.beam-up:before { width: 70px; }
+#toasts.top { top: calc(env(safe-area-inset-top) + 6px); z-index: 99; }
+#toasts.top .toast { font-size: 13px; padding: 7px 14px; margin-bottom: 4px; }
+.tki { width: 30px; height: 20px; vertical-align: -4px; margin-right: 3px; }
+.tk-i { display: inline-block; width: 1.5em; height: 1em; vertical-align: -.15em; background: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2024%22%3E%3Cpath%20d%3D%22M3%203H33V9A3%203%200%200%200%2033%2015V21H3V15A3%203%200%200%200%203%209Z%22%20fill%3D%22%23ffd23a%22%20stroke%3D%22%237a4a00%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M25%204V20%22%20stroke%3D%22%237a4a00%22%20stroke-width%3D%221.6%22%20stroke-dasharray%3D%222%202%22/%3E%3Ctext%20x%3D%2214%22%20y%3D%2217%22%20font-size%3D%2212%22%20font-weight%3D%22900%22%20text-anchor%3D%22middle%22%20fill%3D%22%235a2a8a%22%20font-family%3D%22sans-serif%22%3E%E5%88%B8%3C/text%3E%3C/svg%3E") center/contain no-repeat; }
+.pet .hon { display: none; }
+.honfix { position: absolute; left: 6px; top: 42px; z-index: 4; width: 52px; height: 52px; border-radius: 14px; background: #2a3a2a; color: #c8ff3a; font-size: 22px; line-height: 1; box-shadow: 0 0 0 3px #c8ff3a, 0 3px 6px rgba(0, 0, 0, .3); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.honfix small { font-size: 10px; font-weight: 900; margin-top: 2px; }
+/* 母星へ帰す UFO */
+.ufofx { position: fixed; inset: 0; z-index: 95; overflow: hidden; background: linear-gradient(#0a0620, #3a1d6a 70%, #2f6a2a 70%); }
+.ufofx .ufo { position: absolute; left: 50%; top: 12%; width: 180px; margin-left: -90px; animation: ufoIn .8s ease-out, ufoOut .8s ease-in 2.4s forwards; }
+.ufofx .ufo svg { width: 100%; display: block; }
+.ufofx .beam { position: absolute; left: 50%; top: calc(12% + 70px); width: 200px; margin-left: -100px; height: 58%; background: linear-gradient(rgba(200, 255, 90, .65), rgba(200, 255, 90, .1)); clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); opacity: 0; animation: beamOn 1.8s ease-in-out .7s forwards; }
+.ufofx .who { position: absolute; left: 50%; bottom: 24%; width: 150px; margin-left: -75px; animation: suck 1.6s ease-in 1s forwards; }
+.ufofx .ttl { position: absolute; left: 0; right: 0; bottom: 10%; text-align: center; color: #fff; font-size: 28px; font-weight: 900; text-shadow: 0 0 8px #c8ff3a; opacity: 0; animation: bfIn .4s ease-out 2.2s forwards; }
+@keyframes ufoIn { from { transform: translateY(-260px); } }
+@keyframes ufoOut { 0% { transform: none; } 30% { transform: translateY(10px); } 100% { transform: translate(260px, -420px) scale(.3); } }
+@keyframes beamOn { 0% { opacity: 0; } 20%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes suck { 0% { transform: none; } 20% { transform: translateY(6px) rotate(-6deg); } 100% { transform: translateY(-46vh) scale(.15) rotate(30deg); opacity: .2; } }
+.honfix { top: 70px; }

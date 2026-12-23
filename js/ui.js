@@ -52,7 +52,8 @@ var UI = (function () {
     renderTop(); if (tab === 'home') { renderStatus(); renderRoom(); renderPet(); renderActs(); idleTalk(); }
     if (tab === 'nakama') renderNakama();
     renderTabs(); afterEvents(); growCheck(); clockTick();
-    if (tab === 'home' && sheetClosed() && mibReady() && !gachaBusy) mibSheet();
+    if (tab === 'home' && sheetClosed() && mibReady() && !gachaBusy && S.tut >= 99) mibSheet();
+    else if (tab === 'home' && sheetClosed() && !gachaBusy && S.tut >= 99 && $('tut').className === 'hidden' && evtReady()) evtSheet();
     else if (tab === 'home' && $('tut').className === 'hidden') hintCheck();
   }
   function clockTick() {   // 壁の 時計の 針を 本物の 時刻に
@@ -135,11 +136,13 @@ var UI = (function () {
     var key = S.room.wall + '|' + JSON.stringify(S.room.items) + '|' + sky + '|' + mon + '|' + dark + '|' + now.getDate();
     if (key === roomKey && $('pet')) return;
     roomKey = key;
-    var h = '<div class="wall ' + S.room.wall + '"></div>';
-    if (/^[a-z]/.test(sea.wall)) h += '<div class="garland svg"><img src="' + svgURL(seasonSVG(sea.wall)) + '" alt=""></div>';
-    else if (sea.wall) h += '<div class="garland">' + new Array(7).join(sea.wall + '　') + '</div>';
+    var h = '<div class="wall ' + S.room.wall + '"></div>', wi = itemById(S.room.items.wall), eyeG = wi && wi.id === 'i_garland';
+    if (S.room.wall === 'w_night' || S.room.wall === 'w_sky') sky = 'space';   // 宇宙の かべの 窓は いつも 宇宙
+    if (eyeG) { /* 目玉ガーランドを かざっている ときは 季節の ガーランドは 出さない(上に 2本 ならばない) */ }
+    else if (/^[a-z]/.test(sea.wall)) h += '<div class="garland svg"><img src="' + svgURL(seasonSVG(sea.wall)) + '" alt=""></div>';
+    else if (sea.wall && !eyeG) h += '<div class="garland">' + new Array(7).join(sea.wall + '　') + '</div>';
     h += '<div class="win"><img src="' + svgURL(windowSVG(sky)) + '" alt="">' + (sea.fall === 'snow' ? '<div class="fall" id="winSnow"></div>' : '') + (sea.fall === 'rain' ? '<div class="fall" id="winRain"></div>' : '') + '</div>';
-    var wi = itemById(S.room.items.wall); if (wi) h += '<div class="wallitem' + (wi.id === 'i_garland' ? ' wide' : '') + '">' + (wi.id === 'i_clock' ? clockSVG(true) : '<img src="' + svgURL(itemSVG(wi.id)) + '" alt="">') + '</div>';
+    if (wi) h += '<div class="wallitem' + (wi.id === 'i_garland' ? ' wide' : '') + '">' + (wi.id === 'i_clock' ? clockSVG(true) : '<img src="' + svgURL(itemSVG(wi.id)) + '" alt="">') + '</div>';
     clockMin = -1;
     h += '<div class="shelf"><div class="on">' + (sea.table ? '<span class="st">' + (/^[a-z]/.test(sea.table) ? '<img src="' + svgURL(seasonSVG(sea.table)) + '" alt="">' : sea.table) + '</span>' : '<span class="st">🌵</span>') + '<img class="cal" src="' + svgURL(calendarSVG(now)) + '" alt=""></div><img src="' + svgURL(shelfSVG()) + '" alt=""></div>';
     h += '<div class="floor"></div>';
@@ -152,6 +155,7 @@ var UI = (function () {
     if (vis && (!p || vis.uid !== p.uid) && !dark) { visitorUid = vis.uid; h += '<div class="visitor" data-act="visitor"><img src="' + fuwaURL(spById(vis.sid), { stage: 2, form: vis.form, shiny: vis.shiny }) + '" alt=""></div>'; }
     h += '<div id="poops"></div><div class="pet" id="pet" data-act="petTap"></div><div class="dark ' + dark + '"></div>';
     h += '<button type="button" class="ayashi" data-act="ayashiHelp" aria-label="あやしまれメーター"><b>👀</b><span><i id="ayV"></i></span></button>';
+    h += '<button type="button" class="honfix" id="honB" data-act="hon" aria-label="ほんやく機" style="display:none">📟<small>ほんやく</small></button>';
     h += '<div class="roombtns"><button type="button" data-act="missions" id="b-mis" aria-label="ミッション">📋</button><button type="button" data-act="login" id="b-login" aria-label="母星との通信">📡</button><button type="button" data-act="ach" aria-label="実績">🏆</button><button type="button" data-act="shop" id="b-shop" aria-label="もようがえ">🛋️</button></div>';
     $('room').innerHTML = h;
     petKey = '';
@@ -190,8 +194,9 @@ var UI = (function () {
     if (key !== petKey) {
       petKey = key;
       var svg = p.stage < 0 ? '<div class="egg" id="eggEl">' + eggSVG(sp, crack) + '</div>' : fuwaSVG(sp, artOf(p, { expr: expr, anim: true, food: p.lastFood }));
-      el.innerHTML = '<div class="pa"><div class="pb" id="petB">' + svg + '</div></div>' + (p.sleep ? '<div class="zzz">Z<small>z</small></div>' : '') + (p.stage >= 0 && !p.sleep ? '<button type="button" class="hon" data-act="hon" aria-label="ほんやく機">📟</button>' : '');
+      el.innerHTML = '<div class="pa"><div class="pb" id="petB">' + svg + '</div></div>' + (p.sleep ? '<div class="zzz">Z<small>z</small></div>' : '');
     }
+    var hb = $('honB'); if (hb) hb.style.display = p.stage >= 0 && !p.sleep ? '' : 'none';
     el.className = 'pet' + (p.sleep ? ' sleep' : '') + (p.sick && !p.sleep ? ' sick' : '') + (p.stage === 0 ? ' baby' : '');
     var ph = '', pos = [16, 72, 28, 60];
     for (var i = 0; i < (p.stage >= 0 ? p.poop : 0); i++) ph += '<span class="poop" style="left:' + pos[i] + '%"><img src="' + nukeURL(sp) + '" alt="ぬけがら"></span>';
@@ -225,20 +230,19 @@ var UI = (function () {
     var p = P(); if (!p || p.stage < 0 || Date.now() - lastSay < 14000 || !sheetClosed()) return;
     if (Math.random() < 0.45) return;
     if (p.sleep) { say(pick(['グゥ…ゴポポ…', 'ムニャ…ボセイ…', 'ネチョ…'])); return; }
-    var k = stateKey(p), L = TRANS[k].slice();
+    var k = stateKey(p), L = talkLines(spById(p.sid), p, k);
     if (k === 'normal') {
       if (isNight()) L.push('ヨル。ボセイ ガ ミエル', 'ホシ ノ ナカ ニ イエ ガ アル');
       if (new Date().getMonth() === 11) L.push('サンタ トイウ ウチュウジン ガ クル ラシイ', 'ツリー ニ ショクシュ ヲ マキツケタイ');
-      if (p.pers === 'kuishinbo') L.push('クツシタ… クツシタ…'); if (p.pers === 'genki') L.push('アバレタイ!アバレタイ!'); if (p.pers === 'amaenbo') L.push('ヌルット ナデテ');
     }
-    honText = pick(L);
+    honText = pickNR(L, 'talk', 10);
     say(alienWord() + '…' + alienWord() + '?');
     var b = $('petB'); if (b) anim(b, Math.random() < 0.5 ? 'hop' : 'gunyo');
     var pe = $('pet'); if (pe && !p.sick && Math.random() < 0.6) pe.style.left = (38 + Math.random() * 24).toFixed(0) + '%';
   }
   function honyaku() {   // ほんやく機
     var p = P(); if (!p || p.stage < 0) return;
-    if (!honText || Date.now() - lastSay > 9000) honText = pick(TRANS[stateKey(p)]);
+    if (!honText || Date.now() - lastSay > 9000) honText = pickNR(talkLines(spById(p.sid), p, stateKey(p)), 'talk', 10);
     SND.play('hon'); S.cnt.hon++; missionProg('hon'); save();
     say('📟「' + honText + '」', 3800); honText = '';
     afterEvents();
@@ -281,7 +285,7 @@ var UI = (function () {
     if (r.msg) say(r.msg, r.gag || r.fx === 'gero' ? 3200 : 2600);
     if (!r.ok) { SND.play('bad'); anim(b, 'wiggle'); return; }
     SND.play(r.snd || 'tap'); fx(r.fx === 'food' ? 'food:' + r.food : r.fx);
-    if (r.gag) setTimeout(function () { SND.play(r.gag.id === 'onara' ? 'onara' : r.gag.id === 'kushami' ? 'kushami' : 'gero'); fx(r.gag.id === 'onara' ? 'onara' : r.gag.id === 'gep' ? 'gep' : ''); anim($('petB'), r.gag.id === 'kushami' ? 'bunretsu' : 'nobiru'); }, 500);
+    if (r.gag) setTimeout(function () { SND.play(r.gag.id === 'onara' ? 'onara' : r.gag.id === 'kushami' ? 'kushami' : 'gero'); fx(r.gag.id === 'onara' ? 'onara' : r.gag.id === 'gep' ? 'gep' : r.gag.id === 'gero' ? 'gero' : ''); anim($('petB'), r.gag.id === 'kushami' ? 'bunretsu' : 'nobiru'); }, 500);
     if (r.newLike) setTimeout(function () { toast('📝 好物を発見!' + spById(P().sid).name + 'は「' + foodById(r.food).name + '」が大好き', true); }, 900);
     if (r.newDis) setTimeout(function () { toast('📝 苦手を発見!「' + foodById(r.food).name + '」は吐き出す'); }, 900);
     var ex = r.expr || (k !== 'lights' && k !== 'med' && !(k === 'pet' && P().sleep) ? (k === 'feed' || k === 'snack' ? 'eat' : 'happy') : '');
@@ -313,7 +317,32 @@ var UI = (function () {
   function growCheck() {
     var p = P(), g = checkGrow(p); if (!g) return;
     var sp = spById(p.sid);
-    renderAll(); anim($('petB'), 'grow'); fx('grow'); SND.play('rare');
+    renderAll();
+    bigGrowFx(sp, p, g, function () { growSheet(sp, p, g); });
+  }
+  function closeSheetQuiet() { $('sheet').className = 'hidden'; sheetKind = ''; }
+  function ufoFx(src, done) {   // 母星へ帰す: UFO が 吸いあげて 飛んでいく
+    var d = document.createElement('div'), fin = false;
+    d.className = 'ufofx';
+    d.innerHTML = '<div class="sky"></div><div class="ufo"><svg viewBox="0 0 120 60"><path d="M36 30Q36 6 60 6Q84 6 84 30Z" fill="#bff0ff" stroke="#3a2450" stroke-width="3"/><ellipse cx="60" cy="34" rx="56" ry="15" fill="#9aa6b8" stroke="#3a2450" stroke-width="3"/><circle cx="28" cy="36" r="4" fill="#c8ff3a"/><circle cx="48" cy="40" r="4" fill="#ff4fd8"/><circle cx="72" cy="40" r="4" fill="#ffd23a"/><circle cx="92" cy="36" r="4" fill="#5ad8ff"/></svg></div><div class="beam"></div><img class="who" src="' + src + '" alt=""><div class="ttl">またね〜!</div>';
+    document.body.appendChild(d); SND.play('ufo');
+    function end() { if (fin) return; fin = true; if (d.parentNode) d.parentNode.removeChild(d); done(); }
+    d.addEventListener('click', end); setTimeout(end, 3400);
+  }
+  function bigGrowFx(sp, p, g, done) {   // 変態・突然変異の 大きな 演出(タップで とばせる)
+    var d = document.createElement('div'), sh = '', i, fin = false;
+    for (i = 0; i < 10; i++) sh += '<i style="--a:' + (i * 36 + 10) + 'deg;--d:' + (90 + (i % 3) * 30) + 'px"></i>';
+    var before = g.to === 1 ? fuwaURL(sp, { stage: 0 }) : svgURL(cocoonSVG(sp));
+    var ttl = g.to === 1 ? '🐛 脱皮!!' : FORMS[g.form].emo + ' ' + FORMS[g.form].name + '!!';
+    d.className = 'bigfx ' + (g.to === 2 ? 'f-' + g.form : 'f-molt') + (g.shiny ? ' shiny' : '');
+    d.innerHTML = '<div class="rays"></div><img class="old" src="' + before + '" alt=""><div class="shards">' + sh + '</div><img class="nw" src="' + fuwaURL(sp, artOf(p, { expr: 'happy' })) + '" alt=""><div class="ttl">' + ttl + (g.shiny ? '<small>✨ピカピカ色✨</small>' : '') + '</div><div class="skip">タップでとばす</div>';
+    document.body.appendChild(d); SND.play('mib');
+    setTimeout(function () { if (!fin) { SND.play('rare'); if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {} } }, 1500);
+    setTimeout(function () { if (!fin) SND.play(g.shiny ? 'rare' : 'happy'); }, 2100);
+    function end() { if (fin) return; fin = true; if (d.parentNode) d.parentNode.removeChild(d); anim($('petB'), 'grow'); fx('grow'); done(); }
+    d.addEventListener('click', end); setTimeout(end, 4200);
+  }
+  function growSheet(sp, p, g) {
     var h = '<div class="growfx"><div class="glow r4" style="opacity:.55"></div><h3 style="position:relative">' + (g.to === 1 ? '🐛 脱皮して変態中に!' : '🦋 さなぎを破って成体に!') + '</h3>' +
       '<div class="growrow"><div class="gb"><img src="' + fuwaURL(sp, { stage: g.to - 1 }) + '"><span>前</span></div><div class="ga">' + (g.to === 2 ? '<img src="' + svgURL(cocoonSVG(spById(p.sid))) + '" style="width:48px" alt="">' : '▶') + '</div><div class="gn"><img class="pop3" src="' + fuwaURL(sp, artOf(p, { expr: 'happy' })) + '"><span>今</span></div></div></div>';
     if (g.to === 2) {
@@ -385,7 +414,7 @@ var UI = (function () {
       h += '<div class="card radio">📡 <b>' + esc(HOME_MSG[(S.login.day || 1) - 1]) + '</b></div><p class="note" style="margin-top:-2px">毎日とどく補給便。7日でひとまわり。7日目はガチャ券!</p><div class="lgrid">';
       LOGIN_BONUS.forEach(function (b, i) {
         var d = i + 1, cls = d < S.login.day || (d === S.login.day && !S.login.pending) ? 'got' : (d === S.login.day ? 'today' : '');
-        h += '<div class="lday ' + cls + '">' + d + '日目<b>' + (b.ticket ? '🎫' : b.kakera ? '🧩' : '<i class="cn"></i>') + '</b>' + (b.coin || b.kakera) + '</div>';
+        h += '<div class="lday ' + cls + '">' + d + '日目<b>' + (b.ticket ? '<i class="tk-i"></i>' : b.kakera ? '🧩' : '<i class="cn"></i>') + '</b>' + (b.coin || b.kakera) + '</div>';
       });
       h += '</div>' + (S.login.pending ? '<button class="btn wide" type="button" data-act="loginClaim">受けとる</button>' : '<p class="note" style="text-align:center">今日の分はもらったよ。また明日ね!</p>') + '<p class="note">遊びに来た日:' + S.login.total + '日</p>';
     } else {
@@ -395,11 +424,37 @@ var UI = (function () {
     }
     openSheet(h, 'login');
   }
-  function mibSheet() {   // 黒い服の人が来た!
-    SND.play('mib');
-    var h = '<div class="mib"><div class="door">🚪</div><h3>ピンポーン……</h3><p><b>黒い服の人</b>が来た!<br>「このあたりで、あやしい生き物を見ませんでしたか?」</p></div><p class="note" style="text-align:center;margin:4px 0 8px">どこにかくす?(すばやく!)</p><div class="foods">';
-    [['押し入れ', '🚪'], ['冷蔵庫', '🧊'], ['ふとんの中', '🛏️']].forEach(function (q, i) { h += '<button class="food" type="button" data-act="mib" data-k="' + i + '"><span>' + q[1] + '</span>' + q[0] + '</button>'; });
+  var mibTimer = null, mibT0 = 0, MIB_TIME = 6500;
+  function mibSheet() {   // 黒い服の人が来た!(時間内に かくす ミニゲーム)
+    var c = mibStart(), p = P(); SND.play('mib');
+    var tr = c.t.filter(function (t) { return MIB_TRAIT[t]; });
+    var h = '<div class="mib"><div class="door">🚪🕶️</div><h3>ピンポーン……</h3><p><b>黒い服の人</b>が来た!<br>' + pick(MIB_DOOR) + '</p></div>' +
+      '<div class="mibpet"><img src="' + petImg(p) + '" alt=""><div class="mibt"><small>' + esc(nm(p)) + 'のとくちょう</small>' + (tr.length ? tr.map(function (t) { return '<span>' + MIB_TRAIT[t] + '</span>'; }).join('') : '<span>とくになし</span>') + '</div></div>' +
+      '<div class="mibbar"><i id="mibBar"></i></div><p class="note" style="text-align:center;margin:4px 0 8px">どこにかくす?<b>とくちょう</b>に合う場所をえらんで!</p><div class="foods">';
+    c.spots.forEach(function (id) { var q = mibSpot(id); h += '<button class="food" type="button" data-act="mib" data-k="' + id + '"><span>' + q.emo + '</span>' + q.name + '</button>'; });
     openSheet(h + '</div>', 'mib');
+    $('sheet').querySelector('.sx').style.display = 'none';
+    mibT0 = Date.now(); clearInterval(mibTimer);
+    mibTimer = setInterval(function () {
+      var el = $('mibBar'), left = MIB_TIME - (Date.now() - mibT0);
+      if (!el || sheetKind !== 'mib') { clearInterval(mibTimer); return; }
+      el.style.width = Math.max(0, left / MIB_TIME * 100) + '%'; if (left < 2200) el.className = 'hot';
+      if (left <= 0) { clearInterval(mibTimer); mibDone(''); }
+    }, 100);
+  }
+  function mibDone(spot) {
+    clearInterval(mibTimer);
+    var r = mibResolve(spot, Date.now() - mibT0); SND.play(r.ok ? 'happy' : 'bad');
+    var h = r.ok ? '<h3>😎 セーフ!' + (r.fast ? '(すばやい!)' : '') + '</h3><p style="text-align:center">' + esc(r.text) + '</p><p style="text-align:center">' + esc(r.bye) + '</p><p class="note" style="text-align:center">あやしまれメーターが大きく下がった!<i class="cn"></i>+' + r.coin + '</p><button class="btn wide" type="button" data-act="close">ふぅ…</button>'
+      : '<h3>😱 あぶない!</h3><p style="text-align:center">' + esc(r.text) + '</p><p style="text-align:center">' + esc(r.excuse) + '</p><p class="note" style="text-align:center">ちょっとおびえちゃった。あやしまれメーターは高いまま。<br>次は「とくちょう」に合う場所をえらんでね</p><button class="btn wide" type="button" data-act="close">セーフ…?</button>';
+    openSheet(h, 'mibr'); roomKey = ''; afterEvents();
+  }
+  function evtSheet() {   // 日常の できごと
+    var ev = evtStart(), p = P(), nn = esc(nm(p)); SND.play('pop');
+    function f(t) { return esc(t).replace(/\{name\}/g, nn); }
+    var h = '<div class="evt"><div class="evemo">' + ev.emo + '</div><h3>' + f(ev.title) + '</h3><img src="' + petImg(p) + '" alt=""><p>' + f(ev.text) + '</p></div>' +
+      '<div class="evbtns"><button class="btn" type="button" data-act="evt" data-k="' + ev.id + '" data-x="a">' + f(ev.a[0]) + '</button><button class="btn pink" type="button" data-act="evt" data-k="' + ev.id + '" data-x="b">' + f(ev.b[0]) + '</button></div>';
+    openSheet(h, 'evt');
     $('sheet').querySelector('.sx').style.display = 'none';
   }
   function achSheet() {
@@ -447,7 +502,7 @@ var UI = (function () {
       '⏰ アプリを閉じていても、本物の時間で少しずつへるよ。でも、いなくなったりはしないから安心してね。<br>' +
       '🌙 夜(9時〜朝7時)は「寝かす」で電気を消してあげよう。<br>' +
       '🐛 毎日お世話をすると、幼体 → 脱皮して変態中 → さなぎ → 成体に育つよ(1日に育つ量には上限があるので、毎日少しずつ)。<br>' +
-      '🧬 お世話のしかたで、成体の<b>突然変異</b>(ぶよぶよ・トゲトゲ・ピカピカ)と<b>性格</b>が変わる。病気にさせず、なかよく育てると…<b>ピカピカ色</b>になることも!<br>' +
+      '🧬 お世話のしかたで、成体の<b>突然変異</b>(ぶよぶよ・トゲトゲ・ピカピカ)と<b>性格</b>が変わる。病気にさせず、なかよく育てると…ごくまれに<b>ピカピカ色</b>(めったに出ない色ちがい)になることも!<br>' +
       '🎮 ゲームでコインがたまるよ(1日' + GAME_FULL + '回までは、ごほうびがまるまるもらえる)。<br>' +
       '☄️ 隕石ガチャで新しい子に会えるよ。たまごは「なかま」の<b>あずかり所</b>にとどく。<br>' +
       '🏫 <b>宇宙ほいくえん</b>にあずけると、お世話しなくても、ゆっくり育つよ(' + HOIKU_MAX + 'ひきまで)。ほいくえん育ちは「ねぼすけ・ぶよぶよ変異」になりやすく、ピカピカ色にはならない。1日1回<b>ようすを見に行く</b>と、ほかの変異もめざせるよ。<br>' +
@@ -473,7 +528,9 @@ var UI = (function () {
     for (var i = 0; i < GAME_FULL; i++) h += '<i class="' + (i < left ? 'on' : '') + '">♥</i>';
     h += '</div><span class="note">' + (left ? 'コインがまるまるもらえて、エイリアンも育つよ' : '今日のごほうびはおしまい。遊ぶのは自由だよ(コインは少しだけ)。また明日ね!') + '</span></div>';
     var G = [['catch', '🛸', 'UFO牛キャッチ', 'UFOを動かして、落ちてくる牛やくつしたを光線でキャッチ!隕石はよけてね。', '最高 ' + S.best.catch + '点'],
-      ['look', '👁️', 'あっちむいてビーム', 'エイリアンが目を向けた方を、すばやくタップ!「はんたい」に注意。', '最高 ' + S.best.look + '回'],
+      ['look', '👁️', 'あっちむいてビーム', 'エイリアンがビームを出した向き(目もそっちを見る)を、すばやくタップ!「はんたい」の時は逆の向き。', '最高 ' + S.best.look + '回'],
+      ['gero', '🤮', 'ゲロ受け止め', '天井のエイリアンが吐いたゲロを、バケツで受け止めよう!床に5回落としたらおしまい。', '最高 ' + (S.best.gero || 0) + 'こ'],
+      ['henso', '🕵️', '人間に変装', 'となりの人が来る前に、エイリアンのとくちょうを道具でかくそう!(アンテナ→ぼうし など)', '最高 ' + (S.best.henso || 0) + '人'],
       ['balloon', '☄️', '隕石つぶし', '言われた色の隕石だけタップしてつぶそう!色はときどき変わるよ。', '最高 ' + (S.best.balloon || 0) + 'こ'],
       ['card', '👀', '目玉めくり', '同じエイリアンのカードを2まい見つけよう。', S.best.card < 99 ? 'まちがい最少 ' + S.best.card + '回' : 'まだクリアなし']];
     G.forEach(function (g) {
@@ -495,9 +552,9 @@ var UI = (function () {
     pos.forEach(function (q, i) { h += '<i style="left:' + q[0] + 'px;top:' + q[1] + 'px;background:radial-gradient(circle at 35% 30%,#fff 0 12%,' + cc[1 + i % 5] + ' 40%,' + cc[1 + i % 5] + ')"></i>'; });
     h += '</div><div class="mbody"><div class="knob"></div><div class="slot"></div></div></div>';
     h += '<div style="margin:8px 0"><button class="btn" type="button" data-act="pull" id="gCoinBtn"' + (S.coins < GACHA_COST ? ' disabled' : '') + '><i class="cn"></i>' + GACHA_COST + 'で隕石を呼ぶ</button></div>';
-    if (S.tickets > 0) h += '<div style="margin:8px 0"><button class="btn sub" type="button" data-act="pullT" id="gTicketBtn">🎫 ガチャ券で呼ぶ(' + S.tickets + '枚)</button></div>';
+    if (S.tickets > 0) h += '<div style="margin:8px 0"><button class="btn sub" type="button" data-act="pullT" id="gTicketBtn"><i class="tk-i"></i> ガチャ券で呼ぶ(' + S.tickets + '枚)</button></div>';
     var eg = eggList().length;
-    h += '<p class="note" style="margin:2px 0 8px">たまごのあずかり所 ' + eg + ' / ' + MAX_EGGS + (eg >= MAX_EGGS ? '(いっぱい:新しい子は図鑑にのって、たまごは宇宙のかけらになるよ)' : '') + '</p>';
+    h += '<p class="note" style="margin:2px 0 8px">たまごのあずかり所 ' + eg + ' / ' + MAX_EGGS + (eg >= MAX_EGGS ? '(いっぱい:新しい子は図鑑にのって、たまごは宇宙のかけらになるよ。「なかま」でまとめてもどせるよ)' : '') + '</p>';
     h += '<div class="card"><b>あと' + tenjoLeft() + '回で、必ず新しい子!</b><div class="tenjo t10">';
     for (var i = 0; i < GACHA_TENJO; i++) h += '<i class="' + (i < S.gacha.since ? 'on' : (i === GACHA_TENJO - 1 ? 'last' : '')) + '"></i>';
     h += '</div><p class="note" style="margin:4px 0 0">' + GACHA_TENJO + '回つづけてダブることはないよ。</p></div>';
@@ -638,7 +695,10 @@ var UI = (function () {
     if (nw.length) { h += '<div class="niwa"><div class="ngrid">'; nw.forEach(function (p) { h += ncell(p, canTabidachi(p) ? { t: '🚀帰れる', c: '#8a5aff' } : null); }); h += '</div></div>'; }
     else h += '<p class="note" style="margin-top:0">成体になった子を出せる、ひみつの庭。なかまの数に入らないし、ときどき部屋に遊びに来るよ。</p>';
     h += '<b class="nsub">🥚 たまごのあずかり所 ' + eggs.length + ' / ' + MAX_EGGS + '</b>';
-    if (eggs.length) { h += '<p class="note" style="margin-top:0">タップして「育てる」「ほいくえん」「かけらにもどす」を選べるよ。</p><div class="ngrid">'; eggs.forEach(function (p) { h += ncell(p); }); h += '</div>'; }
+    if (eggs.length) {
+      var bl = bulkBackList(), bk = 0; bl.forEach(function (p) { bk += KAKERA_BACK[spById(p.sid).r - 1]; });
+      h += '<p class="note" style="margin-top:0">タップして「育てる」「ほいくえん」「かけらにもどす」を選べるよ。</p>' + (bl.length ? '<button class="btn wide gray" type="button" data-act="bulkAsk" style="margin:0 0 8px">🧩 まとめてかけらにもどす(' + bl.length + 'こ・+' + bk + ')</button>' : '') + '<div class="ngrid">'; eggs.forEach(function (p) { h += ncell(p); }); h += '</div>';
+    }
     else h += '<p class="note" style="margin-top:0">隕石ガチャで出会った子のたまごが、ここにとどくよ。</p>';
     h += '<h2 style="margin-top:18px">🏅 記念スタンプ</h2>';
     if (!S.stamps.length) h += '<p class="note">成体で、なかよし' + KIKAN_NAKA + 'の子を「母星へ帰す」と、ここにスタンプがならぶよ。</p>';
@@ -671,7 +731,7 @@ var UI = (function () {
     if (p.stage < 2 && p.place !== 'hoiku') h += '<button class="btn wide sub" type="button" data-act="hoikuIn" data-k="' + uid + '" style="margin-top:8px">🏫 ほいくえんにあずける</button>';
     if (p.place === 'hoiku') h += '<button class="btn wide gray" type="button" data-act="hoikuOut" data-k="' + uid + '" style="margin-top:8px">ほいくえんからつれて帰る</button>';
     if (p.stage === 2) {
-      if (canTabidachi(p)) h += '<div style="margin-top:12px"><button class="btn wide gray" type="button" data-act="tabiAsk" data-k="' + uid + '">🚀 母星へ帰す</button><p class="note">なかよくなった子は、UFOで母星へ帰れるよ。記念スタンプと <i class="cn"></i>300・🧩30・🎫1 がもらえる(帰さなくても大丈夫)。</p></div>';
+      if (canTabidachi(p)) h += '<div style="margin-top:12px"><button class="btn wide gray" type="button" data-act="tabiAsk" data-k="' + uid + '">🚀 母星へ帰す</button><p class="note">なかよくなった子は、UFOで母星へ帰れるよ。記念スタンプと <i class="cn"></i>300・🧩30・<i class="tk-i"></i>1 がもらえる(帰さなくても大丈夫)。</p></div>';
       else h += '<p class="note">なかよしが' + KIKAN_NAKA + 'になると「母星へ帰す」ができるよ。うら庭にいても、なかよしは少しずつふえるよ。</p>';
     }
     openSheet(h, 'nd');
@@ -681,7 +741,7 @@ var UI = (function () {
   /* ---------- しらせ(いちどに 2つまで) ---------- */
   function toast(msg, gold) {
     var box = $('toasts');
-    box.className = !sheetClosed() || $('gres') || !$('mg').classList.contains('hidden') ? 'low' : '';   // まどを 開いている間は 下に
+    box.className = !sheetClosed() || $('gres') || !$('mg').classList.contains('hidden') ? 'top' : '';   // まどを 開いている間は いちばん上(ボタンに かぶらない)
     while (box.children.length >= 2) box.removeChild(box.firstChild);
     var t = document.createElement('div'); t.className = 'toast' + (gold ? ' gold' : ''); t.innerHTML = msg; box.appendChild(t);
     setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 2800);
@@ -718,10 +778,10 @@ var UI = (function () {
     1: { el: 'pet', msg: '隕石から出てきたたまご…つんつんタップして、かえそう!', tab: 'home' },
     2: { el: 'a-feed', msg: 'おなかがすいているみたい。🧦エサ(地球の物)をあげよう', tab: 'home', sheetEl: '.food' },
     3: { el: 'pet', msg: 'エイリアンをタップすると、なでられるよ(ぬるっ)', tab: 'home' },
-    4: { el: 't-gacha', msg: 'ガチャ券を1まいどうぞ!なかまをふやそう', tab: '*' },
+    4: { el: 't-gacha', msg: 'ガチャ券を1まいどうぞ!なかまをふやそう', tab: 'home' },
     5: { el: 'gTicketBtn', msg: '隕石を呼んでみよう!', tab: 'gacha' },
-    6: { el: 't-nakama', msg: 'ガチャのたまごは「なかま」のあずかり所にとどくよ。育てたい子は、あとで選べるよ', tab: '*', ok: 7 },
-    7: { el: 't-play', msg: 'ゲームで遊ぶとコインがたまるよ。コインでガチャがまわせる!', tab: '*', ok: 99 }
+    6: { el: 't-nakama', msg: 'ガチャのたまごは「なかま」のあずかり所にとどくよ。育てたい子は、あとで選べるよ', tab: 'gacha', ok: 7 },
+    7: { el: 't-play', msg: 'ゲームで遊ぶとコインがたまるよ。コインでガチャがまわせる!', tab: 'home', ok: 99 }
   };
   function tutNext(n) { S.tut = n; save(); setTimeout(showTut, 300); }
   function hideTut() { $('tut').className = 'hidden'; }
@@ -756,7 +816,7 @@ var UI = (function () {
     { id: 'egg3', el: 't-nakama', msg: 'たまごが3つたまったよ。「なかま」で、たまごを<b>ほいくえん</b>にあずけると、お世話しなくても育つよ', cond: function () { return eggList().length >= 3; } },
     { id: 'hoiku', el: 't-nakama', msg: '変態中になったね!これからは<b>宇宙ほいくえん</b>(3びきまで)も使えるよ。1日1回、ようすを見に行ってね', cond: function () { var p = P(); return p && p.stage >= 1 && !S.cnt.hoiku; } },
     { id: 'ayashi', el: 'ayV', msg: '<b>あやしまれメーター</b>がたまってきた!騒がしいと黒い服の人が来るよ。寝かせると下がる', cond: function () { return S.ayashi >= 60; } },
-    { id: 'hon', el: 'pet', msg: '宇宙語でしゃべっている…!右上の<b>📟ほんやく機</b>をタップすると訳せるよ', cond: function () { return S.cnt.pet >= 8 && !S.cnt.hon; } }
+    { id: 'hon', el: 'honB', msg: '宇宙語でしゃべっている…!左の<b>📟ほんやく機</b>をタップすると訳せるよ', cond: function () { return S.cnt.pet >= 8 && !S.cnt.hon; } }
   ];
   function hintCheck() {
     if (S.tut < 99 || !sheetClosed() || $('gres') || tab !== 'home') return;
@@ -787,6 +847,9 @@ var UI = (function () {
     renderAll(); afterEvents();
     var sc = $('scr-' + t).querySelector('.scroll'); if (sc) sc.scrollTop = 0;
     if (t === 'gacha' && S.tut === 4) tutNext(5);
+    if (t === 'nakama' && S.tut === 6) tutNext(7);
+    if (t === 'play' && S.tut === 7) { S.tut = 99; save(); hideTut(); }
+    showTut();
   }
 
   /* ---------- タップの うけつけ(まとめて) ---------- */
@@ -810,7 +873,7 @@ var UI = (function () {
         case 'missions': SND.play('tap'); missionsSheet(); break;
         case 'misClaim': if (claimMission(+a.getAttribute('data-i'))) { SND.play('coin'); toast('<i class="cn"></i>+' + MISSION_COIN + ' もらったよ!'); } missionsSheet(); renderTop(); afterEvents(); roomDots(); break;
         case 'login': SND.play('tap'); loginSheet(k); break;
-        case 'loginClaim': var b = claimLogin(); if (b) { SND.play('coin'); toast('📡 補給便 ' + (b.coin ? '<i class="cn"></i>+' + b.coin + ' ' : '') + (b.kakera ? '🧩+' + b.kakera + ' ' : '') + (b.ticket ? '🎫+' + b.ticket : ''), true); } loginSheet(); renderTop(); roomDots(); renderTabs(); afterEvents(); break;
+        case 'loginClaim': var b = claimLogin(); if (b) { SND.play('coin'); toast('📡 補給便 ' + (b.coin ? '<i class="cn"></i>+' + b.coin + ' ' : '') + (b.kakera ? '🧩+' + b.kakera + ' ' : '') + (b.ticket ? '<i class="tk-i"></i>+' + b.ticket : ''), true); } loginSheet(); renderTop(); roomDots(); renderTabs(); afterEvents(); break;
         case 'ach': SND.play('tap'); achSheet(); break;
         case 'setTitle': for (var i = 0; i < ACHS.length; i++) if (ACHS[i].id === k) S.title = ACHS[i].title; save(); SND.play('get'); achSheet(); renderTop(); break;
         case 'shop': SND.play('tap'); shopSheet(k || 'wall'); break;
@@ -842,7 +905,10 @@ var UI = (function () {
         case 'zk': zf.kei = k; renderZukan(); break;
         case 'zr': zf.r = +k; renderZukan(); break;
         case 'zd': SND.play('tap'); zukanDetail(+k); break;
-        case 'exch': var x = exchange(+k, a.getAttribute('data-x')); if (!x.ok) { toast(x.msg); SND.play('bad'); } else { SND.play('hatch'); toast((x.isNew ? '交換したよ!' : '') + 'たまごが「なかま」のあずかり所にとどいたよ'); closeSheet(); afterEvents(); } break;
+        case 'exch': var x = exchange(+k, a.getAttribute('data-x')); if (!x.ok) { toast(x.msg); SND.play('bad'); } else { SND.play('hatch'); toast(x.zukanOnly ? '交換したよ!図鑑にのったよ(あずかり所がいっぱいなので、たまごはなし)' : (x.isNew ? '交換したよ!' : '') + 'たまごが「なかま」のあずかり所にとどいたよ'); closeSheet(); afterEvents(); } break;
+        case 'bulkAsk': var bl2 = bulkBackList(), bk2 = 0; bl2.forEach(function (p) { bk2 += KAKERA_BACK[spById(p.sid).r - 1]; });
+          confirmSheet('たまご' + bl2.length + 'こを、まとめて宇宙のかけらにもどす?<br><small class="note">🧩+' + bk2 + '。もどすのは「一度かえしたことのある子」のたまごだけ。まだかえしていない子・✨ピカピカ・季節の子のたまごは残るよ</small>', 'もどす', 'bulkGo'); break;
+        case 'bulkGo': var bb = eggBackAll(); SND.play('coin'); toast('🧩 たまご' + bb.n + 'こ → 宇宙のかけら+' + bb.k); closeSheet(); break;
         case 'nd': SND.play('tap'); nakamaDetail(+k); break;
         case 'raise': r = setActive(+k); if (!r.ok) { toast(r.msg || 'できないよ'); SND.play('bad'); break; }
           SND.play('happy'); $('sheet').className = 'hidden'; sheetKind = ''; toast('お部屋で育てるよ!'); setTab('home'); roomKey = ''; petKey = ''; renderAll(); break;
@@ -855,16 +921,17 @@ var UI = (function () {
           if (vq) { say(vv && vv.ok ? '🌳 うら庭の' + nm(vq) + 'が遊びに来た!なかよし+1・コイン+3' : '🌳 ' + nm(vq) + '「ヌメ〜」(今日はたくさん遊んだ)'); var ve = document.querySelector('#room .visitor'); if (ve) anim(ve, 'hop'); } renderTop(); break;
         case 'hon': honyaku(); break;
         case 'ayashiHelp': SND.play('tap'); say('👀 あやしまれ ' + Math.round(S.ayashi) + '/100。騒がしいとたまって、黒い服の人が来る。時間がたつと下がるよ', 3800); break;
-        case 'mib': var mr = mibResolve(+k); SND.play(mr.ok ? 'happy' : 'bad');
-          openSheet(mr.ok ? '<h3>😎 セーフ!</h3><p style="text-align:center">「…気のせいでしたか。失礼しました」<br>黒い服の人は帰っていった。</p><p class="note" style="text-align:center">あやしまれメーターが下がった!<i class="cn"></i>+30</p><button class="btn wide" type="button" data-act="close">ふぅ…</button>'
-            : '<h3>😱 あぶない!</h3><p style="text-align:center">「…そのぬいぐるみ、今うごきませんでした?」<br>「き、気のせいです!」なんとかごまかした…</p><p class="note" style="text-align:center">ちょっとおびえちゃった。あやしまれメーターはまだ高め</p><button class="btn wide" type="button" data-act="close">セーフ…?</button>', 'mibr');
-          roomKey = ''; afterEvents(); break;
+        case 'mib': if (sheetKind === 'mib') mibDone(k); break;
+        case 'evt': var er = evtChoose(k, a.getAttribute('data-x')), ep2 = P(); if (!er) { closeSheet(); break; } SND.play(er.ay > 5 ? 'onara' : 'happy');
+          openSheet('<div class="evt"><img src="' + (ep2 ? fuwaURL(spById(ep2.sid), artOf(ep2, { expr: 'happy' })) : '') + '" alt=""><p>' + esc(er.text).replace(/\{name\}/g, ep2 ? esc(nm(ep2)) : '') + '</p></div><p class="note" style="text-align:center">' +
+            (er.ay > 0 ? '👀 あやしまれ+' + er.ay : er.ay < 0 ? '👀 あやしまれ' + er.ay : '') + (er.coin ? ' <i class="cn"></i>' + (er.coin > 0 ? '+' : '') + er.coin : '') + '</p><button class="btn wide" type="button" data-act="close">おもしろい</button>', 'evtr');
+          renderTop(); break;
         case 'hintOk': hideTut(); SND.play('tap'); setTimeout(hintCheck, 600); break;
         case 'eggBackAsk': p = petByUid(+k); confirmSheet('このたまごを、宇宙のかけらにもどす?<br><small class="note">🧩+' + KAKERA_BACK[spById(p.sid).r - 1] + '。図鑑の記録はそのままだよ</small>', 'もどす', 'eggBack', k); break;
         case 'eggBack': var kk = eggBack(+k); if (kk) { SND.play('coin'); toast('🧩 宇宙のかけら+' + kk); } closeSheet(); break;
         case 'tabiAsk': tabiUid = +k; confirmSheet('「' + esc(nm(petByUid(tabiUid))) + '」を母星へ帰す?<br><small class="note">なかまからはいなくなるけど、図鑑とスタンプに残るよ</small>', '帰す', 'tabiGo'); break;
         case 'tabiGo': var pT = petByUid(tabiUid); if (!pT) break; var art = artOf(pT, { expr: 'happy' }), sidT = pT.sid, rr = tabidachi(tabiUid);
-          if (rr) { SND.play('rare'); openSheet('<h3>🛸 母星へ帰っていった!</h3><div class="big"><img src="' + fuwaURL(spById(sidT), art) + '"></div><p style="text-align:center;font-weight:800">📟「チキュウジン アリガトウ。クツシタ ワスレナイ」<br>🏅 記念スタンプと <i class="cn"></i>+300 🧩+30 🎫+1 をもらったよ</p><button class="btn wide" type="button" data-act="close">ありがとう</button>', 'tabi'); roomKey = ''; petKey = ''; renderAll(); afterEvents(); }
+          if (rr) { closeSheetQuiet(); ufoFx(fuwaURL(spById(sidT), art), function () { SND.play('rare'); openSheet('<h3>🛸 母星へ帰っていった!</h3><div class="big"><img src="' + fuwaURL(spById(sidT), art) + '"></div><p style="text-align:center;font-weight:800">📟「チキュウジン アリガトウ。クツシタ ワスレナイ」<br>🏅 記念スタンプと <i class="cn"></i>+300 🧩+30 <i class="tk-i"></i>+1 をもらったよ</p><button class="btn wide" type="button" data-act="close">ありがとう</button>', 'tabi'); roomKey = ''; petKey = ''; renderAll(); afterEvents(); }); }
           break;
         case 'nickAsk': openSheet('<h3>✏️ 名前をつける</h3><p class="note">8文字まで。からっぽにすると、元の名前にもどるよ。</p><input id="nickIn" class="ta" style="height:52px;font-size:20px;font-family:inherit" maxlength="8" value="' + esc(petByUid(+k).nick || '') + '" placeholder="' + esc(spById(petByUid(+k).sid).name) + '"><button class="btn wide" type="button" data-act="nickGo" data-k="' + k + '" style="margin-top:10px">決める</button>', 'nick'); break;
         case 'nickGo': var pn = petByUid(+k); if (pn) { pn.nick = String($('nickIn').value || '').replace(/[<>&"]/g, '').trim().slice(0, 8); save(); SND.play('happy'); toast(pn.nick ? '「' + esc(pn.nick) + '」になったよ!' : '元の名前にもどしたよ'); nakamaDetail(+k); renderNakama(); } break;

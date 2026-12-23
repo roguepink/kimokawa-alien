@@ -391,6 +391,8 @@ var ACHS = [
   { id: 'catch40', name: '牛キャッチ名人', title: 'キャトルの名手', desc: 'UFO牛キャッチで40点', coin: 200 },
   { id: 'look15', name: 'はんしゃしんけい', title: 'すばやい地球人', desc: 'あっちむいてビームで15点', coin: 200 },
   { id: 'balloon25', name: '隕石つぶし名人', title: '地球の守り神', desc: '隕石つぶしで25点', coin: 200 },
+  { id: 'gero30', name: 'バケツ名人', title: 'ゲロの守り神', desc: 'ゲロ受け止めで30こ', coin: 200 },
+  { id: 'henso10', name: '変装の名人', title: '町の人気者', desc: '人間に変装で10人ごまかした', coin: 200 },
   { id: 'card1', name: '記憶の天才', title: '目玉の記憶', desc: '目玉めくりを、まちがい6回以内でクリア', coin: 200 },
   { id: 'gero10', name: 'ゲロ10回', title: 'ゲロ受け止め係', desc: '苦手な物を10回吐き出された', coin: 150 },
   { id: 'like8', name: '好物はかせ', title: 'グルメ調査員', desc: '好物を8種類見つけた', coin: 300 },

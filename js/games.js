@@ -1,16 +1,16 @@
-/* games.js — ミニゲーム(UFO牛キャッチ・あっちむいてビーム・隕石つぶし・目玉めくり) */
+/* games.js — ミニゲーム(UFO牛キャッチ・あっちむいてビーム・隕石つぶし・目玉めくり・ゲロ受け止め・人間に変装) */
 'use strict';
 
 var Games = (function () {
   function $(id) { return document.getElementById(id); }
   var cur = null;   // いま あそんでいる ゲーム
 
-  function petArt(expr) {
+  function petArt(expr, look) {
     var p = P();
-    if (!p) return fuwaURL(spById(1), { stage: 0, expr: expr });
+    if (!p) return fuwaURL(spById(1), { stage: 0, expr: expr, look: look });
     var sp = spById(p.sid);
     if (p.stage < 0) return eggURL(sp, 0);
-    return fuwaURL(sp, { stage: p.stage, shiny: p.shiny, pers: p.pers, form: p.form, expr: expr || '' });
+    return fuwaURL(sp, { stage: p.stage, shiny: p.shiny, pers: p.pers, form: p.form, expr: expr || '', look: look || '' });
   }
   function shell(title) {
     var m = $('mg');
@@ -160,8 +160,9 @@ var Games = (function () {
     shell('👁️ あっちむいて');
     var A = $('mgA');
     A.innerHTML = '<div class="look"><div class="call" id="lkCall">準備…</div><div class="timer"><i id="lkT" style="width:100%"></i></div><div class="lp" id="lkP"><img src="' + petArt('') + '"></div>' +
-      '<div class="pad"><span></span><button type="button" data-d="up">↑</button><span></span><button type="button" data-d="left">←</button><span style="display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#7a6a9a;text-align:center">目と<br>同じ向き</span><button type="button" data-d="right">→</button><span></span><button type="button" data-d="down">↓</button><span></span></div></div>';
+      '<div class="pad"><span></span><button type="button" data-d="up">↑</button><span></span><button type="button" data-d="left">←</button><span style="display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#7a6a9a;text-align:center">ビームと<br>同じ向き</span><button type="button" data-d="right">→</button><span></span><button type="button" data-d="down">↓</button><span></span></div></div>';
     var g = { score: 0, life: 3, dir: '', want: '', open: false, limit: 1.7, t0: 0, timer: 0, to: [], dead: false };
+    var LOOKS = { '': petArt('') }; ['up', 'down', 'left', 'right'].forEach(function (d) { LOOKS[d] = petArt('', d); var pre = new Image(); pre.src = LOOKS[d]; });   // 目が ビームの 向きを 見る
     function L() { $('mgR').textContent = '❤️'.repeat(g.life) + '♡'.repeat(3 - g.life) + ' ⭐' + g.score; }
     function later(f, ms) { g.to.push(setTimeout(f, ms)); }
     function setPose(d) {   // 横に うごく はばは 画面の はばに 合わせる(320 でも はみ出さない)
@@ -169,6 +170,7 @@ var Games = (function () {
       var room = Math.max(0, ((A.clientWidth || 360) - (im ? im.offsetWidth : 150)) / 2 - 8), dx = Math.max(-room, Math.min(room, q[1]));
       p.style.transform = 'translate(' + dx + 'px,' + q[2] + 'px) rotate(' + q[3] + 'deg)';
       p.className = 'lp' + (d ? ' beam-' + d : '');
+      if (im) im.src = LOOKS[d || ''];
     }
     function round() {
       if (g.dead) return;
@@ -209,14 +211,14 @@ var Games = (function () {
     shell('👀 目玉めくり');
     var owned = Object.keys(S.owned).map(Number), ids = [];   // 図鑑にいる子だけ(まだ会っていない子は出さない)
     while (owned.length && ids.length < 8) ids.push(owned.splice(rnd(owned.length), 1)[0]);
-    var FILL = FOOD_IDS.slice(0, 8), fi = 0;
+    var fi = 0;   // 足りない ぶんは エイリアンの 部品(目玉の 色ちがい など)
     while (ids.length < 8) ids.push('f' + (fi++));
     var deck = ids.concat(ids);
     for (var i = deck.length - 1; i > 0; i--) { var j = rnd(i + 1), t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
     var A = $('mgA'), h = '<div class="cgrid">';
     deck.forEach(function (id, n) {
       var face;
-      if (typeof id === 'string') face = '<img class="cfood" src="' + svgURL(foodSVG(FILL[+id.slice(1)])) + '" alt="">';
+      if (typeof id === 'string') face = '<img class="cfood" src="' + svgURL(partSVG(+id.slice(1))) + '" alt="">';
       else { var sp = spById(id), o = S.owned[id], st = o.raised[2] ? 2 : o.raised[1] ? 1 : 0, fm = o.forms ? Object.keys(o.forms)[0] : ''; face = '<img src="' + fuwaURL(sp, { stage: st, form: st === 2 ? fm : '' }) + '">'; }
       h += '<div class="cd" data-n="' + n + '"><div class="in"><div class="bk"><svg viewBox="0 0 40 40" width="70%"><ellipse cx="20" cy="20" rx="17" ry="13" fill="#fff" stroke="#3a2450" stroke-width="2.4"/><circle cx="20" cy="20" r="8" fill="#9ae23a"/><circle cx="20" cy="20" r="4" fill="#2a1638"/><circle cx="17" cy="17" r="2" fill="#fff"/></svg></div><div class="fr">' + face + '</div></div></div>';
     });
@@ -325,9 +327,135 @@ var Games = (function () {
     cur = { end: function () { g.run = false; cancelAnimationFrame(g.raf); cd(); } };
   }
 
+  /* ================= ゲロ 受け止め ================= */
+  function startGero() {
+    shell('🤮 ゲロ受け止め');
+    var A = $('mgA'), cv = document.createElement('canvas'); cv.id = 'mgc'; A.appendChild(cv);
+    var ctx = cv.getContext('2d'), W = 360, H = 560, scale = 1, ox = 0, oy = 0;
+    var r0 = A.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(r0.width * dpr); cv.height = Math.round(r0.height * dpr);
+    H = Math.max(420, Math.round(r0.height / r0.width * W)); scale = Math.min(cv.width / W, cv.height / H); ox = (cv.width - W * scale) / 2; oy = (cv.height - H * scale) / 2;
+    var img = new Image(), img2 = new Image(); img.src = petArt('gero'); img2.src = petArt('');
+    var g = { x: W / 2, ax: W / 2, av: 70, score: 0, miss: 0, t: 30, items: [], spawn: 1, run: false, raf: 0, last: 0, stains: [], pops: [], open: 0 };
+    function toX(ev) { var r = cv.getBoundingClientRect(); return ((ev.clientX - r.left) * (cv.width / r.width) - ox) / scale; }
+    cv.addEventListener('pointerdown', function (e) { g.x = toX(e); });
+    cv.addEventListener('pointermove', function (e) { g.x = toX(e); });
+    function key(e) { if (e.key === 'ArrowLeft') g.x -= 26; if (e.key === 'ArrowRight') g.x += 26; }
+    addEventListener('keydown', key);
+    function blob(x, y, r, gold, rot) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.fillStyle = gold ? '#ffd23a' : '#9be84a'; ctx.strokeStyle = gold ? '#a87a00' : '#4f9a2a'; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.moveTo(0, -r * 1.3); ctx.bezierCurveTo(r, -r * 0.4, r * 1.1, r, 0, r); ctx.bezierCurveTo(-r * 1.1, r, -r, -r * 0.4, 0, -r * 1.3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.1, r * 0.22, 0, 7); ctx.fill();
+      if (gold) { ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★', 0, r * 0.45); }
+      ctx.restore();
+    }
+    function bucket(x, y) {
+      ctx.fillStyle = '#5ab8ff'; ctx.strokeStyle = '#2a3a6a'; ctx.lineWidth = 4; ctx.beginPath();
+      ctx.moveTo(x - 46, y - 30); ctx.lineTo(x + 46, y - 30); ctx.lineTo(x + 36, y + 22); ctx.lineTo(x - 36, y + 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#9be84a'; ctx.globalAlpha = Math.min(1, g.score / 30); ctx.fillRect(x - 40, y - 22, 80, 8); ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#2a3a6a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - 30, 46, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    }
+    function frame(now) {
+      if (!g.run) return;
+      g.raf = requestAnimationFrame(frame);
+      if (document.hidden) { g.last = now; return; }
+      var dt = Math.min(0.05, (now - g.last) / 1000 || 0); g.last = now;
+      g.t -= dt; var prog = 1 - Math.max(0, g.t) / 30;
+      g.ax += g.av * dt * (1 + prog); if (g.ax < 70 || g.ax > W - 70) { g.av = -g.av; g.ax = Math.max(70, Math.min(W - 70, g.ax)); }
+      if (Math.random() < dt * 0.8) g.av = -g.av;
+      g.spawn -= dt; if (g.open > 0) g.open -= dt;
+      if (g.spawn <= 0) {
+        g.spawn = 1.0 - prog * 0.5 + Math.random() * 0.3; g.open = 0.35; SND.play('gero');
+        var n = prog > 0.5 && Math.random() < 0.35 ? 2 : 1;
+        for (var k = 0; k < n; k++) g.items.push({ x: g.ax + (k ? 26 : 0) * (Math.random() < 0.5 ? -1 : 1), y: 112, vx: (Math.random() - 0.5) * (60 + prog * 90), vy: 40, r: 12 + Math.random() * 4, gold: Math.random() < 0.08, rot: 0 });
+      }
+      g.x = Math.max(50, Math.min(W - 50, g.x));
+      var by = H - 60;
+      for (var i = g.items.length - 1; i >= 0; i--) {
+        var it = g.items[i]; it.vy += 260 * dt; it.y += it.vy * dt; it.x += it.vx * dt; it.rot += dt * 3;
+        if (it.x < 14 || it.x > W - 14) it.vx = -it.vx;
+        if (Math.abs(it.x - g.x) < 46 && it.y > by - 34 && it.y < by - 6) { g.items.splice(i, 1); var add = it.gold ? 3 : 1; g.score += add; SND.play(it.gold ? 'get' : 'pop'); g.pops.push({ x: it.x, y: by - 50, t: 0.7, s: '+' + add }); continue; }
+        if (it.y > H - 20) { g.items.splice(i, 1); g.miss++; g.stains.push([it.x, H - 14 - Math.random() * 6, 14 + Math.random() * 10]); SND.play('miss'); if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {} }
+      }
+      for (i = g.pops.length - 1; i >= 0; i--) { g.pops[i].t -= dt; g.pops[i].y -= 40 * dt; if (g.pops[i].t <= 0) g.pops.splice(i, 1); }
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(scale, 0, 0, scale, ox, oy);
+      ctx.fillStyle = '#f2e6d0'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#e4d2b4'; for (var y = 0; y < H; y += 40) ctx.fillRect(0, y, W, 2);
+      ctx.fillStyle = '#c8a880'; ctx.fillRect(0, H - 26, W, 26);
+      g.stains.forEach(function (st) { ctx.fillStyle = 'rgba(130,200,60,.8)'; ctx.beginPath(); ctx.ellipse ? ctx.ellipse(st[0], st[1], st[2], st[2] * 0.4, 0, 0, 7) : ctx.arc(st[0], st[1], st[2] * 0.5, 0, 7); ctx.fill(); });
+      ctx.fillStyle = '#7a5a8a'; ctx.fillRect(0, 96, W, 10);
+      var im = g.open > 0 ? img : img2; if (im.complete && im.naturalWidth) ctx.drawImage(im, g.ax - 52, 10, 104, 104);
+      g.items.forEach(function (it) { blob(it.x, it.y, it.r, it.gold, Math.sin(it.rot) * 0.4); });
+      bucket(g.x, by);
+      ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#3a8a1a';
+      g.pops.forEach(function (p) { ctx.globalAlpha = Math.max(0, p.t / 0.7); ctx.fillText(p.s, p.x, p.y); }); ctx.globalAlpha = 1;
+      $('mgR').textContent = '💩'.repeat ? ('🟢'.repeat(Math.max(0, 5 - g.miss)) + ' ⏱' + Math.ceil(Math.max(0, g.t)) + ' 🪣' + g.score) : (g.score + '');
+      if (g.t <= 0 || g.miss >= 5) {
+        g.run = false;
+        result('gero', g.miss >= 5 ? '床がゲロだらけ!' : 'タイムアップ!', g.score + 'こ 受け止めた!' + (g.score > (S.best.gero || 0) ? '<br>🎉 最高記録!' : ''), g.score * 1.5, g.score);
+      }
+    }
+    var cd = countdown(function () { g.run = true; g.last = performance.now(); g.raf = requestAnimationFrame(frame); });
+    $('mgR').textContent = '';
+    cur = { end: function () { g.run = false; cancelAnimationFrame(g.raf); cd(); removeEventListener('keydown', key); } };
+  }
+
+  /* ================= 人間に 変装 ================= */
+  var HENSO = [   // [エイリアンの とくちょう, 絵, かくす 道具の id]
+    ['アンテナ', '📡', 'hat'], ['目が多い', '👁️', 'glass'], ['触手', '🐙', 'glove'], ['緑の肌', '🟢', 'make'], ['キバ', '🦷', 'mask'], ['よだれ', '💧', 'hanka'], ['しっぽ', '〰️', 'pants']
+  ];
+  var HITEM = { hat: ['🎩', 'ぼうし'], glass: ['🕶️', 'サングラス'], glove: ['🧤', '手ぶくろ'], make: ['💄', 'おけしょう'], mask: ['😷', 'マスク'], hanka: ['🧻', 'ハンカチ'], pants: ['👖', 'ズボン'] };
+  function startHenso() {
+    shell('🕵️ 人間に変装');
+    var A = $('mgA');
+    A.innerHTML = '<div class="henso"><div class="hcall" id="hsCall">準備…</div><div class="timer"><i id="hsT" style="width:100%"></i></div><div class="hstage"><img id="hsImg" src="' + petArt('') + '" alt=""><div class="hwear" id="hsWear"></div></div><div class="hfeat" id="hsFeat"></div><div class="hitems" id="hsItems"></div></div>';
+    var keys = Object.keys(HITEM), ih = '';
+    keys.forEach(function (k) { ih += '<button type="button" data-h="' + k + '"><span>' + HITEM[k][0] + '</span>' + HITEM[k][1] + '</button>'; });
+    $('hsItems').innerHTML = ih;
+    var g = { score: 0, life: 3, need: [], open: false, limit: 6, t0: 0, timer: 0, to: [], dead: false };
+    function L() { $('mgR').textContent = '❤️'.repeat(g.life) + '♡'.repeat(3 - g.life) + ' 🕵️' + g.score; }
+    function later(f, ms) { g.to.push(setTimeout(f, ms)); }
+    function drawFeat() { $('hsFeat').innerHTML = g.need.map(function (q) { return '<span>' + q[1] + ' ' + q[0] + '</span>'; }).join('') || '<span class="ok">かんぺき!</span>'; }
+    function round() {
+      if (g.dead) return;
+      var n = Math.min(4, 2 + Math.floor(g.score / 3)), pool = HENSO.slice(); g.need = [];
+      while (g.need.length < n) g.need.push(pool.splice(rnd(pool.length), 1)[0]);
+      $('hsWear').innerHTML = ''; drawFeat();
+      $('hsCall').textContent = 'ピンポーン!となりの人が来る!'; $('hsCall').style.color = '#d6249f';
+      g.open = true; g.t0 = performance.now(); SND.play('mib'); tickT();
+    }
+    function tickT() {
+      if (!g.open || g.dead) return;
+      var left = 1 - (performance.now() - g.t0) / 1000 / g.limit, t = $('hsT'); if (t) t.style.width = Math.max(0, left * 100) + '%';
+      if (left <= 0) { fail('時間切れ!「…どなた?」'); return; }
+      g.timer = requestAnimationFrame(tickT);
+    }
+    function fail(msg) {
+      g.open = false; cancelAnimationFrame(g.timer); g.life--; SND.play('miss'); $('hsCall').textContent = msg; $('hsCall').style.color = '#8f3a3a'; L();
+      if (g.life <= 0) { g.dead = true; later(function () { result('henso', 'バレた!', g.score + '人 ごまかした!' + (g.score > (S.best.henso || 0) ? '<br>🎉 最高記録!' : ''), g.score * 3, g.score); }, 900); return; }
+      later(round, 1100);
+    }
+    function wear(k) {
+      if (!g.open) return;
+      var idx = -1; g.need.forEach(function (q, i) { if (q[2] === k) idx = i; });
+      if (idx < 0) { fail(pick(['それじゃない!', 'あやしい…', '「…その帽子、意味あります?」'])); return; }
+      g.need.splice(idx, 1); SND.play('pop'); drawFeat();
+      var w = document.createElement('span'); w.textContent = HITEM[k][0]; w.className = 'w-' + k; $('hsWear').appendChild(w);
+      if (!g.need.length) {
+        g.open = false; cancelAnimationFrame(g.timer); g.score++; SND.play('get'); L();
+        $('hsCall').textContent = pick(['「あら、こんにちは〜」セーフ!', '「いいお天気ですね」セーフ!', '「回覧板です〜」セーフ!', '「…ずいぶん背が低いですね」セーフ…!']); $('hsCall').style.color = '#3a8a1a';
+        g.limit = Math.max(2.6, g.limit * 0.92); later(round, 1000);
+      }
+    }
+    $('hsItems').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) wear(b.getAttribute('data-h')); });
+    L();
+    var cd = countdown(round);
+    cur = { end: function () { g.dead = true; g.open = false; cancelAnimationFrame(g.timer); g.to.forEach(clearTimeout); cd(); } };
+  }
+
   function start(kind) {
     if (cur && cur.end) cur.end(); cur = null;
-    if (kind === 'catch') startCatch(); else if (kind === 'look') startLook(); else if (kind === 'balloon') startBalloon(); else startCard();
+    if (kind === 'catch') startCatch(); else if (kind === 'look') startLook(); else if (kind === 'balloon') startBalloon(); else if (kind === 'gero') startGero(); else if (kind === 'henso') startHenso(); else startCard();
   }
   return { start: start, stop: stop };
 })();
