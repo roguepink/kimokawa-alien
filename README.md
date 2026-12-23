@@ -2,9 +2,9 @@
 
 庭に落ちた隕石から、ぬめっとしたたまご…!120種のキモかわエイリアンを、黒い服の人にバレないように育てて集めよう。変なエサ・ゲロ・宇宙語のほんやく機・隕石ガチャ。全部無料でそろう育成ゲーム。
 
-(題名は `js/data.js` の `GAME` と、index.html・manifest.webmanifest の題名で変えられる。フォルダ名とアドレスは前のまま)
+(題名は `js/data.js` の `GAME` と、index.html・manifest.webmanifest の題名で変えられる。公開の名前(アドレス)は kimokawa-alien)
 
-**遊ぶ: https://roguepink.github.io/fuwamochi/**
+**遊ぶ: https://roguepink.github.io/kimokawa-alien/**
 
 ## LINE で送る・ホーム画面に入れる
 

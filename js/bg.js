@@ -236,6 +236,115 @@ function bgSVG(id, o) {
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMax slice" class="bgsvg">' + s + '</svg>';
 }
 
+/* 究極体(Lv100)の子が いる 部屋は、その子の 系とうの 色と 形に そまる(いちばんの ごほうび)。
+   部屋の 絵の 上・子の うしろに かさねる。真ん中(子の いる 所)は あけておく。 */
+var ULTI_ROOM = { numenume: 'ぬめぬめの王国', medama: '目玉の部屋', shokushu: '触手の森', kinoko: 'キノコの森', mecha: 'メカの基地', gas: '雲の上の部屋', kessho: '水晶のどうくつ', mushi: '羽の楽園' };
+function bgUlti(kei, c, A) {
+  var s = '', i, x, y, L = mix(c, '#ffffff', 0.45), D = mix(c, '#1a0a2a', 0.45), O2 = ' stroke="#3a2450" stroke-width="2" stroke-linejoin="round"';
+  function an(attr, vals, dur, extra) { return A ? '<animate attributeName="' + attr + '" values="' + vals + '" dur="' + dur + 's" repeatCount="indefinite"' + (extra || '') + '/>' : ''; }
+  function tw(x, y, r, k) { return '<path d="M' + x + ' ' + (y - r) + 'L' + (x + r * 0.3) + ' ' + (y - r * 0.3) + 'L' + (x + r) + ' ' + y + 'L' + (x + r * 0.3) + ' ' + (y + r * 0.3) + 'L' + x + ' ' + (y + r) + 'L' + (x - r * 0.3) + ' ' + (y + r * 0.3) + 'L' + (x - r) + ' ' + y + 'L' + (x - r * 0.3) + ' ' + (y - r * 0.3) + 'Z" fill="#fff">' + an('opacity', '1;.2;1', 1.6 + k * 0.4) + '</path>'; }
+  switch (kei) {
+    case 'numenume':
+      s += '<rect width="400" height="400" fill="' + c + '" opacity=".3"/>';
+      // 天井から たれる ぬめり
+      s += '<path d="M0 0H400V14' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (k) { var x0 = 400 - k * 50, d = 26 + (k * 37) % 50; return 'Q' + (x0 - 8) + ' 14 ' + (x0 - 14) + ' ' + d + 'Q' + (x0 - 25) + ' ' + (d + 12) + ' ' + (x0 - 36) + ' ' + d + 'Q' + (x0 - 42) + ' 14 ' + (x0 - 50) + ' 14'; }).join('') + 'Z" fill="' + c + '" opacity=".85"' + O2 + '/>';
+      for (i = 0; i < 4; i++) { x = 40 + i * 104; s += '<ellipse cx="' + x + '" cy="40" rx="5" ry="7" fill="' + L + '"' + O2 + '>' + (A ? '<animate attributeName="cy" values="34;290;290" keyTimes="0;.8;1" dur="' + (2.6 + i * 0.7) + 's" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0" keyTimes="0;.8;1" dur="' + (2.6 + i * 0.7) + 's" repeatCount="indefinite"/>' : '') + '</ellipse>'; }
+      // かべを つたう ぬめり
+      s += '<path d="M0 60Q20 120 10 200Q4 250 18 300H0Z" fill="' + c + '" opacity=".7"/><path d="M400 80Q378 140 392 220Q398 260 384 300H400Z" fill="' + c + '" opacity=".7"/>';
+      // 床 いちめんの ぬめりの 池
+      s += '<path d="M0 316Q60 296 120 312Q200 292 280 312Q340 298 400 314V400H0Z" fill="' + c + '" opacity=".78"' + O2 + '/><path d="M20 330Q90 318 150 328M250 326Q320 316 380 330" stroke="' + L + '" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/>';
+      for (i = 0; i < 7; i++) { x = 22 + i * 60; y = 350 + (i % 3) * 14; s += '<circle cx="' + x + '" cy="' + y + '" r="' + (4 + (i % 3) * 2) + '" fill="none" stroke="' + L + '" stroke-width="2.4">' + an('r', (3 + i % 3) + ';' + (9 + i % 3) + ';' + (3 + i % 3), 2 + i * 0.3) + '</circle>'; }
+      s += bgCritter(54, 330, 1.2, L, A, 0) + bgCritter(352, 334, 1, L, A, 2);
+      break;
+    case 'medama':
+      s += '<rect width="400" height="300" fill="' + D + '" opacity=".32"/>';
+      // かべじゅうに 大きな 目玉(まばたきする)
+      [[34, 40, 22], [120, 26, 14], [370, 44, 20], [300, 22, 12], [22, 170, 16], [382, 160, 18], [64, 250, 12], [342, 248, 14], [200, 18, 10]].forEach(function (e, k) {
+        var r = e[2];
+        s += '<g transform="translate(' + e[0] + ' ' + e[1] + ')"><ellipse rx="' + (r * 1.25) + '" ry="' + r + '" fill="#fff"' + O2 + '/><circle r="' + (r * 0.62) + '" fill="' + c + '"/><circle r="' + (r * 0.32) + '" fill="#2a1638"/><circle cx="' + (-r * 0.22) + '" cy="' + (-r * 0.25) + '" r="' + (r * 0.16) + '" fill="#fff"/>' +
+          '<ellipse rx="' + (r * 1.3) + '" ry="0" fill="' + D + '">' + an('ry', '0;0;' + (r * 1.05) + ';0', 3 + k * 0.6, ' keyTimes="0;.86;.93;1"') + '</ellipse></g>';
+      });
+      // 床の 目玉もようの じゅうたん
+      s += '<ellipse cx="200" cy="362" rx="190" ry="36" fill="' + c + '" opacity=".55"' + O2 + '/><ellipse cx="200" cy="362" rx="160" ry="27" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>';
+      for (i = 0; i < 6; i++) { x = 40 + i * 64; s += '<ellipse cx="' + x + '" cy="386" rx="9" ry="6" fill="#fff"' + O2 + '/><circle cx="' + x + '" cy="386" r="3.4" fill="#2a1638"/>'; }
+      break;
+    case 'shokushu':
+      s += '<rect width="400" height="400" fill="' + D + '" opacity=".3"/>';
+      // すみから 生える 触手(ゆれる)。吸盤つき
+      [[0, 300, 1], [400, 300, -1], [0, 140, 1], [400, 120, -1]].forEach(function (t, k) {
+        var sx = t[2], len = k < 2 ? 210 : 130, w = k < 2 ? 26 : 16;
+        var d = 'M' + t[0] + ' ' + (t[1] + w) + 'Q' + (t[0] + sx * len * 0.5) + ' ' + (t[1] + 10) + ' ' + (t[0] + sx * len * 0.55) + ' ' + (t[1] - len * 0.5) + 'Q' + (t[0] + sx * len * 0.6) + ' ' + (t[1] - len * 0.85) + ' ' + (t[0] + sx * len * 0.3) + ' ' + (t[1] - len * 0.8) + 'Q' + (t[0] + sx * len * 0.45) + ' ' + (t[1] - len * 0.62) + ' ' + (t[0] + sx * len * 0.38) + ' ' + (t[1] - len * 0.45) + 'Q' + (t[0] + sx * len * 0.3) + ' ' + (t[1] - 8) + ' ' + t[0] + ' ' + (t[1] - w) + 'Z';
+        s += '<g><path d="' + d + '" fill="' + (k % 2 ? c : mix(c, '#ffffff', 0.2)) + '"' + O2 + '/>';
+        for (var j = 0; j < 4; j++) s += '<circle cx="' + (t[0] + sx * len * (0.16 + j * 0.1)) + '" cy="' + (t[1] - len * (0.04 + j * 0.13)) + '" r="' + (w * 0.22) + '" fill="' + L + '" stroke="#3a2450" stroke-width="1.4"/>';
+        s += (A ? '<animateTransform attributeName="transform" type="rotate" values="0 ' + t[0] + ' ' + t[1] + ';' + (sx * 5) + ' ' + t[0] + ' ' + t[1] + ';0 ' + t[0] + ' ' + t[1] + '" dur="' + (3 + k * 0.7) + 's" repeatCount="indefinite"/>' : '') + '</g>';
+      });
+      s += '<path d="M0 340Q100 322 200 336T400 334V400H0Z" fill="' + c + '" opacity=".45"/>';
+      for (i = 0; i < 5; i++) s += '<circle cx="' + (70 + i * 65) + '" cy="' + (360 + (i % 2) * 18) + '" r="6" fill="' + L + '" opacity=".8"' + O2 + '/>';
+      break;
+    case 'kinoko':
+      s += '<rect width="400" height="300" fill="#2a5a2a" opacity=".34"/>';
+      // かべを はう ツタと コケ
+      s += '<path d="M0 0Q40 60 10 120T30 240T0 300" stroke="#5a9a3a" stroke-width="7" fill="none"/><path d="M400 0Q360 70 392 140T370 260T400 300" stroke="#5a9a3a" stroke-width="7" fill="none"/>';
+      for (i = 0; i < 8; i++) { var lx = i < 4 ? 18 + (i % 2) * 14 : 382 - (i % 2) * 14, ly = 40 + (i % 4) * 66; s += '<ellipse cx="' + lx + '" cy="' + ly + '" rx="10" ry="6" fill="#7ac84a"' + O2 + ' transform="rotate(' + (i % 2 ? 30 : -30) + ' ' + lx + ' ' + ly + ')"/>'; }
+      // 床は コケ。左右に 大小の キノコの 森
+      s += '<path d="M0 306Q100 292 200 304T400 302V400H0Z" fill="#6aa84a" opacity=".85"' + O2 + '/>';
+      [[30, 320, 1.6], [86, 300, 1.1], [130, 340, 0.7], [370, 322, 1.7], [318, 302, 1.0], [272, 344, 0.7], [56, 372, 0.8], [348, 376, 0.9]].forEach(function (m, k) {
+        var sc = m[2], cc = k % 3 === 0 ? c : k % 3 === 1 ? '#ff6a5a' : '#f0d8a8';
+        s += '<g transform="translate(' + m[0] + ' ' + m[1] + ') scale(' + sc + ')"><path d="M-7 0V-24H7V0Z" fill="#fff6e0"' + O2 + '/><path d="M-26-22Q-26-50 0-52Q26-50 26-22Z" fill="' + cc + '"' + O2 + '/><circle cx="-10" cy="-36" r="4" fill="#fff"/><circle cx="8" cy="-40" r="5" fill="#fff"/><circle cx="14" cy="-28" r="3" fill="#fff"/></g>';
+      });
+      for (i = 0; i < 9; i++) { x = 30 + (i * 47) % 340; y = 60 + (i * 71) % 220; s += '<circle cx="' + x + '" cy="' + y + '" r="3.2" fill="#eaff8a">' + an('opacity', '1;.1;1', 1.8 + i * 0.3) + (A ? '<animateTransform attributeName="transform" type="translate" values="0 0;' + (i % 2 ? 8 : -8) + ' -10;0 0" dur="' + (4 + i * 0.5) + 's" repeatCount="indefinite"/>' : '') + '</circle>'; }
+      break;
+    case 'mecha':
+      s += '<rect width="400" height="400" fill="#1a2a3a" opacity=".38"/>';
+      // かべの 回路(光が 流れる)
+      var cp = 'M0 60H60V20H140M400 50H330V110H260M0 200H40V150H90M400 210H360V250H300M150 0V36H210M250 0V30';
+      s += '<path d="' + cp + '" stroke="' + D + '" stroke-width="6" fill="none" stroke-linecap="round"/><path d="' + cp + '" stroke="' + L + '" stroke-width="2.6" fill="none" stroke-dasharray="14 26" stroke-linecap="round">' + an('stroke-dashoffset', '0;-80', 2) + '</path>';
+      [[60, 20], [140, 20], [330, 110], [260, 110], [90, 150], [300, 250], [210, 36]].forEach(function (q, k) { s += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="6" fill="' + L + '"' + O2 + '>' + an('opacity', '1;.35;1', 1.2 + k * 0.3) + '</circle>'; });
+      // かべの パネルと モニター
+      s += '<rect x="8" y="230" width="50" height="60" rx="5" fill="#8a9aa8"' + O2 + '/><rect x="16" y="240" width="34" height="22" rx="3" fill="#1a2a3a"/><path d="M19 256L26 248L32 254L40 244L47 250" stroke="' + L + '" stroke-width="2" fill="none"/><circle cx="24" cy="276" r="4" fill="#ff5a5a"/><circle cx="38" cy="276" r="4" fill="#7aff5a"/>';
+      s += '<rect x="342" y="226" width="50" height="64" rx="5" fill="#8a9aa8"' + O2 + '/><path d="M350 236H384M350 248H384M350 260H384M350 272H384" stroke="#5a6a7a" stroke-width="4"/>';
+      // 光る 格子の 床
+      s += '<path d="M0 304H400V400H0Z" fill="#2a3a4a" opacity=".8"' + O2 + '/>';
+      for (i = 0; i < 5; i++) s += '<path d="M0 ' + (314 + i * 20) + 'H400" stroke="' + L + '" stroke-width="1.6" opacity=".6"/>';
+      for (i = -4; i <= 4; i++) s += '<path d="M' + (200 + i * 30) + ' 304L' + (200 + i * 70) + ' 400" stroke="' + L + '" stroke-width="1.6" opacity=".6"/>';
+      s += '<rect x="0" y="304" width="400" height="96" fill="' + c + '" opacity=".2">' + an('opacity', '.1;.32;.1', 2.4) + '</rect>';
+      break;
+    case 'gas':
+      s += '<rect width="400" height="400" fill="' + L + '" opacity=".4"/>';
+      // ゆっくり 流れる 雲(天井と 床)
+      var cloud = function (cx, cy, k, col, op) { return '<g opacity="' + op + '">' + (A ? '<animateTransform attributeName="transform" type="translate" values="0 0;' + (k % 2 ? 14 : -14) + ' 0;0 0" dur="' + (6 + k) + 's" repeatCount="indefinite"/>' : '') + '<path d="M' + (cx - 50) + ' ' + cy + 'Q' + (cx - 54) + ' ' + (cy - 24) + ' ' + (cx - 28) + ' ' + (cy - 22) + 'Q' + (cx - 20) + ' ' + (cy - 44) + ' ' + cx + ' ' + (cy - 38) + 'Q' + (cx + 24) + ' ' + (cy - 48) + ' ' + (cx + 32) + ' ' + (cy - 22) + 'Q' + (cx + 56) + ' ' + (cy - 22) + ' ' + (cx + 50) + ' ' + cy + 'Z" fill="' + col + '"' + O2 + '/></g>'; };
+      s += cloud(60, 60, 0, '#fff', 0.85) + cloud(330, 50, 1, L, 0.9) + cloud(200, 36, 2, '#fff', 0.6) + cloud(20, 200, 3, L, 0.7) + cloud(388, 190, 4, '#fff', 0.7);
+      s += '<path d="M0 290Q30 262 70 280Q110 256 150 282Q200 262 250 282Q290 258 330 280Q370 262 400 284V400H0Z" fill="#fff" opacity=".8"' + O2 + '/><path d="M0 330Q60 312 120 330T240 330T400 326V400H0Z" fill="' + L + '" opacity=".7"/>';
+      // ちいさな いなずま
+      s += '<path d="M118 70L108 96H118L110 120L132 88H120L128 70Z" fill="#ffe84a"' + O2 + '>' + an('opacity', '0;0;1;0;1;0', 4) + '</path><path d="M300 74L292 96H300L294 114L312 88H302L308 74Z" fill="#ffe84a"' + O2 + '>' + an('opacity', '0;1;0;0;0;0', 5) + '</path>';
+      break;
+    case 'kessho':
+      s += '<rect width="400" height="400" fill="#1a2a5a" opacity=".38"/>';
+      // かべと 床から 生える 結晶
+      var cry = function (x, y, h, w, rot, col) { return '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ')"><path d="M' + (-w) + ' 0L' + (-w) + ' ' + (-h * 0.7) + 'L0 ' + (-h) + 'L' + w + ' ' + (-h * 0.7) + 'L' + w + ' 0Z" fill="' + col + '" opacity=".9"' + O2 + '/><path d="M0 0V' + (-h) + 'M' + (-w) + ' ' + (-h * 0.7) + 'L' + w + ' ' + (-h * 0.7) + '" stroke="#fff" stroke-width="1.6" opacity=".6"/><path d="M' + (-w * 0.6) + ' ' + (-h * 0.2) + 'L' + (-w * 0.6) + ' ' + (-h * 0.62) + '" stroke="#fff" stroke-width="3" opacity=".7"/></g>'; };
+      s += cry(20, 310, 120, 16, 8, L) + cry(50, 316, 80, 12, 18, c) + cry(4, 200, 60, 10, 70, c) + cry(380, 310, 130, 17, -8, L) + cry(350, 318, 84, 12, -20, c) + cry(396, 180, 66, 10, -70, L);
+      s += cry(110, 352, 50, 10, -10, c) + cry(300, 356, 54, 10, 12, L) + cry(200, 8, 50, 12, 180, L) + cry(150, 4, 34, 8, 175, c) + cry(260, 4, 38, 8, 185, c);
+      s += '<path d="M0 306H400V400H0Z" fill="' + mix(c, '#1a2a5a', 0.4) + '" opacity=".55"/><path d="M0 306L60 400M90 306L120 400M200 306V400M310 306L280 400M400 306L340 400" stroke="#fff" stroke-width="1.4" opacity=".35"/>';
+      for (i = 0; i < 8; i++) s += tw(40 + (i * 53) % 330, 60 + (i * 67) % 260, 5 + (i % 3) * 2, i);
+      break;
+    case 'mushi':
+      s += '<rect width="400" height="300" fill="#ffe08a" opacity=".3"/>';
+      // かべの ハチの巣もよう
+      for (i = 0; i < 12; i++) { var hx0 = (i % 2 ? 28 : 8) + (i < 6 ? 0 : 352), hy0 = 30 + Math.floor(i % 6) * 40; s += '<path d="M' + hx0 + ' ' + hy0 + 'l12-7l12 7v14l-12 7l-12-7Z" fill="' + (i % 3 ? '#ffd23a' : c) + '" opacity=".8"' + O2 + '/>'; }
+      // 大きな 葉っぱと 花
+      s += '<path d="M0 300Q40 220 110 236Q70 270 60 300Z" fill="#5aa83a"' + O2 + '/><path d="M400 300Q360 214 290 232Q330 266 340 300Z" fill="#5aa83a"' + O2 + '/>';
+      s += '<path d="M0 306Q100 292 200 304T400 302V400H0Z" fill="#8ac85a" opacity=".85"' + O2 + '/>';
+      [[44, 346, '#ff8ac0'], [356, 350, '#fff'], [110, 378, c], [292, 380, '#ffd23a']].forEach(function (f) { s += '<g transform="translate(' + f[0] + ' ' + f[1] + ')">' + [0, 1, 2, 3, 4].map(function (k) { return '<ellipse rx="6" ry="11" cy="-9" fill="' + f[2] + '"' + O2 + ' transform="rotate(' + k * 72 + ')"/>'; }).join('') + '<circle r="5" fill="#ffb02a"' + O2 + '/></g>'; });
+      // 部屋を 飛びまわる ちょうちょ(その子の 色)
+      [[70, 120, 0], [330, 100, 1], [200, 60, 2], [300, 200, 3]].forEach(function (b) {
+        s += '<g transform="translate(' + b[0] + ' ' + b[1] + ')"><g>' + (A ? '<animateTransform attributeName="transform" type="translate" values="0 0;' + (b[2] % 2 ? -18 : 18) + ' -12;0 0" dur="' + (3 + b[2]) + 's" repeatCount="indefinite"/>' : '') +
+          '<path d="M0 0Q-16-16-14 2Q-12 10 0 2Z" fill="' + (b[2] % 2 ? c : L) + '"' + O2 + '/><path d="M0 0Q16-16 14 2Q12 10 0 2Z" fill="' + (b[2] % 2 ? c : L) + '"' + O2 + '/><path d="M0-4V6" stroke="#3a2450" stroke-width="2.4" stroke-linecap="round"/></g></g>';
+      });
+      break;
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMax slice" class="bgsvg">' + s + '</svg>';
+}
+
 /* ごほうびの 場所(系とうごとに 色と 形が ちがう) */
 function bgSecret(kei, o, uid) {
   var A = o.anim, N = o.sky === 'night', s = '', i;

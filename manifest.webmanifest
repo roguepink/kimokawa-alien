@@ -5,7 +5,7 @@
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
-  "id": "./?app=fuwamochi-1",
+  "id": "./?app=kimokawa-alien-1",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#1a1030",
@@ -28,6 +28,36 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "shots/1.jpg",
+      "sizes": "720x1280",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "飼育部屋でキモかわエイリアンをお世話"
+    },
+    {
+      "src": "shots/2.jpg",
+      "sizes": "720x1280",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Lv100の究極体に大変身"
+    },
+    {
+      "src": "shots/3.jpg",
+      "sizes": "720x1280",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "合体ラボで合体でしか会えない子が誕生"
+    },
+    {
+      "src": "shots/4.jpg",
+      "sizes": "720x1280",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "隕石ガチャで★5の伝説の宇宙人"
     }
   ]
 }

@@ -135,10 +135,11 @@ var UI = (function () {
     var now = new Date(), hr = now.getHours(), mon = now.getMonth() + 1, sea = SEASONS[mon], p = P();
     var sky = skyName(hr), dark = p && p.sleep && !p.lights ? 'off' : (sky === 'night' ? 'night' : '');
     var bgId = S.bg.cur || 'oshiire', wx = bgWeather(now);
-    var key = bgId + '|' + S.room.wall + '|' + JSON.stringify(S.room.items) + '|' + sky + '|' + mon + '|' + dark + '|' + now.getDate() + '|' + wx;
+    var ulti = p && p.lv >= LV_MAX && p.stage >= 2 ? spById(p.sid) : null, ultiK = ulti ? sigKei(ulti) : '';
+    var key = bgId + '|' + S.room.wall + '|' + JSON.stringify(S.room.items) + '|' + sky + '|' + mon + '|' + dark + '|' + now.getDate() + '|' + wx + '|' + (ulti ? p.uid : '') + '|' + S.level + '|' + Object.keys(S.fnew || {}).join(',');   // ランクが上がった・NEW を見た ときも かきなおす
     if (key === roomKey && $('pet')) return;
     roomKey = key;
-    var h = '<div class="bgl">' + bgSVG(bgId, { sky: sky, wx: wx, mon: mon, wall: WALL_COL[S.room.wall] || '#d9c9a8', anim: !document.hidden }) + '</div>', wi = itemById(S.room.items.wall), eyeG = wi && wi.id === 'i_garland';
+    var h = '<div class="bgl">' + bgSVG(bgId, { sky: sky, wx: wx, mon: mon, wall: WALL_COL[S.room.wall] || '#d9c9a8', anim: !document.hidden }) + '</div>' + (ulti ? '<div class="bgl ulti">' + bgUlti(ultiK, ulti.c1, !document.hidden) + '</div>' : ''), wi = itemById(S.room.items.wall), eyeG = wi && wi.id === 'i_garland';
     if (eyeG) { /* 目玉ガーランドを かざっている ときは 季節の ガーランドは 出さない(上に 2本 ならばない) */ }
     else if (/^[a-z]/.test(sea.wall)) h += '<div class="garland svg"><img src="' + svgURL(seasonSVG(sea.wall)) + '" alt=""></div>';
     else if (sea.wall && !eyeG) h += '<div class="garland">' + new Array(7).join(sea.wall + '　') + '</div>';
@@ -155,7 +156,7 @@ var UI = (function () {
     h += '<button type="button" class="ayashi" data-act="ayashiHelp" aria-label="あやしまれメーター"><b>👀</b><span><i id="ayV"></i></span></button>';
     h += '<button type="button" class="honfix" id="honB" data-act="hon" aria-label="ほんやく機" style="display:none">📟<small>ほんやく</small></button>';
     h += '<div class="roombtns">' + [['mis', 'missions', 'b-mis', 'ミッション', '📋'], ['login', 'login', 'b-login', '母星との通信', '📡'], ['ach', 'ach', 'b-ach', '実績', '🏆'], ['shop', 'shop', 'b-shop', 'もようがえ', '🛋️']].map(function (q) {
-      return featOn(q[0]) ? '<button type="button" data-act="' + q[1] + '" id="' + q[2] + '" aria-label="' + q[3] + '">' + q[4] + (featNew(q[0]) ? '<em class="newb">NEW</em>' : '') + '</button>' : ''; }).join('') + '</div>';
+      return featOn(q[0]) ? '<button type="button" data-act="' + q[1] + '" id="' + q[2] + '" aria-label="' + q[3] + '">' + q[4] + (featNew(q[0]) ? '<em class="newb">NEW</em>' : '') + '</button>' : ''; }).join('') + (ulti ? '<div class="ultitag">👑 ' + ULTI_ROOM[ultiK] + '</div>' : '') + '</div>';
     $('room').innerHTML = h;
     petKey = '';
     makeFall($('roomFall'), sea.fall, 12);
@@ -326,7 +327,7 @@ var UI = (function () {
   function msSheet(sp, p, g) {
     var h = '<div class="growfx"><div class="glow r4" style="opacity:.55"></div><h3 style="position:relative">🌟 Lv' + g.ms + ' ' + LV_MS_NAME[g.ms] + 'に大変身!</h3>' +
       '<div class="growrow"><div class="gb"><img src="' + fuwaURL(sp, artOf(p, { lv: g.from })) + '"><span>前</span></div><div class="ga">▶</div><div class="gn"><img class="pop3" src="' + fuwaURL(sp, artOf(p, { expr: 'happy' })) + '"><span>今</span></div></div></div>';
-    h += '<div class="card" style="text-align:center"><b style="color:#e0458b">称号「' + LV_MS_TITLE[g.ms] + '」</b><p class="note" style="margin:4px 0">' + g.texts.slice(-4).map(esc).join('。<br>') + '。' + (g.texts.length > 4 ? '<br>(ほか' + (g.texts.length - 4) + 'この変化)' : '') + '</p>' + (g.ms === 100 ? '<p style="font-weight:900;color:#d99a00">✨ 究極体!図鑑に記録されたよ ✨</p>' : '<p class="note" style="margin:0">次の節目は Lv' + nextMs(g.ms) + '。まだまだ変わるよ。</p>') + '</div>';
+    h += '<div class="card" style="text-align:center"><b style="color:#e0458b">称号「' + LV_MS_TITLE[g.ms] + '」</b><p class="note" style="margin:4px 0">' + g.texts.slice(-4).map(esc).join('。<br>') + '。' + (g.texts.length > 4 ? '<br>(ほか' + (g.texts.length - 4) + 'この変化)' : '') + '</p>' + (g.ms === 100 ? '<p style="font-weight:900;color:#d99a00">✨ 究極体!図鑑に記録されたよ ✨</p><p style="font-weight:800;color:#8a3cf0;margin:4px 0 0">👑 部屋が「' + ULTI_ROOM[sigKei(sp)] + '」に変わった!</p>' : '<p class="note" style="margin:0">次の節目は Lv' + nextMs(g.ms) + '。まだまだ変わるよ。</p>') + '</div>';
     openSheet(h + '<button class="btn wide" type="button" data-act="close">すごい!</button>', 'grow');
   }
   function lvSheet() {   // 育て中の子の レベルと 変化の 記録
@@ -617,7 +618,7 @@ var UI = (function () {
     h += '<div class="card"><b>あと' + tenjoLeft() + '回で、必ず新しい子!</b><div class="tenjo t10">';
     for (var i = 0; i < GACHA_TENJO; i++) h += '<i class="' + (i < S.gacha.since ? 'on' : (i === GACHA_TENJO - 1 ? 'last' : '')) + '"></i>';
     h += '</div><p class="note" style="margin:4px 0 0">' + GACHA_TENJO + '回つづけてダブることはないよ。</p></div>';
-    h += '<div class="card" style="text-align:left"><b>🧩 宇宙のかけらで好きな子と交換</b><p class="note" style="margin:4px 0 0">ダブったときは「宇宙のかけら」がもらえるよ(★1は5こ〜★5は30こ)。かけらをためると、図鑑から好きな子と交換できるので、<b>お金を使わなくても、全部そろいます。</b>成体まで育てた子は「ピカピカたまご」とも交換できるよ。</p></div>';
+    h += '<div class="card" style="text-align:left"><b>🧩 宇宙のかけらで好きな子と交換</b><p class="note" style="margin:4px 0 0">ダブったときは「宇宙のかけら」がもらえるよ(★1は5こ〜★5は30こ)。かけらをためると、図鑑から好きな子と交換できるので、<b>お金を使わなくても、全部そろいます。</b>成体まで育てた子は「ピカピカたまご」とも交換できるよ。' + (featOn('kakera') ? '' : '<br><b>🔒 交換は飼い主ランク' + FEAT_MAP.kakera.lv + 'から使えるよ</b>') + '</p></div>';
     h += '<div class="card"><b>出る割合</b><div class="rates">';
     for (var r = 1; r <= 5; r++) h += '<div>' + stars(r) + '<br>' + RARE_RATE[r - 1] + '%</div>';
     h += '</div><p class="note" style="margin:6px 0 0">図鑑 ' + ownedCount() + ' / ' + SPECIES.length + ' ・ まわした数 ' + S.gacha.pulls + '</p></div></div>';
@@ -705,6 +706,7 @@ var UI = (function () {
     }
     $('zukanBody').innerHTML = h + '</div><p class="note">🦋=成体まで育てた ✨=ピカピカ色を育てた 2/3=集めた変異の数</p>';
   }
+  function lockNote(id, what) { return '<p class="note lock" style="text-align:center">🔒 ' + what + 'は、飼い主ランク' + FEAT_MAP[id].lv + 'で使えるよ</p>'; }
   function zukanDetail(sid) {
     var sp = spById(sid), o = S.owned[sid], k = keiById(sp.kei), h;
     if (!o && sp.fuseOnly) {
@@ -714,7 +716,7 @@ var UI = (function () {
     if (!o) {
       h = '<h3>' + (sp.limited ? '季節の子' : 'No.' + sp.no) + ' ？？？</h3><div class="big"><img src="' + fuwaURL(sp, { stage: 2, sil: true }) + '"></div><p style="text-align:center">' + (sp.limited ? sp.month + '月の子' : stars(sp.r) + ' ' + k.emo + k.name + 'のなかま') + '</p>';
       if (sp.limited) h += '<p class="note" style="text-align:center">' + sp.month + '月になると、ガチャの画面でたまごがもらえるよ。</p>';
-      else h += '<p class="note" style="text-align:center">まだ出会っていないよ。隕石ガチャでさがそう!</p><button class="btn wide sub" type="button" data-act="exch" data-k="' + sid + '" data-x="new"' + (S.kakera < KAKERA_COST[sp.r - 1] ? ' disabled' : '') + '>🧩 宇宙のかけら' + KAKERA_COST[sp.r - 1] + 'こで交換</button><p class="note" style="text-align:center">今 🧩' + S.kakera + 'こ</p>';
+      else h += '<p class="note" style="text-align:center">まだ出会っていないよ。隕石ガチャでさがそう!</p>' + (featOn('kakera') ? '<button class="btn wide sub" type="button" data-act="exch" data-k="' + sid + '" data-x="new"' + (S.kakera < KAKERA_COST[sp.r - 1] ? ' disabled' : '') + '>🧩 宇宙のかけら' + KAKERA_COST[sp.r - 1] + 'こで交換</button><p class="note" style="text-align:center">今 🧩' + S.kakera + 'こ</p>' : lockNote('kakera', 'かけらで交換'));
       openSheet(h, 'zd'); return;
     }
     h = '<h3>' + (sp.limited ? '🎐 ' : isFused(sp) ? '🧬 ' : 'No.' + sp.no + ' ') + esc(sp.name) + '</h3><p style="margin:-6px 0 8px">' + (isFused(sp) ? stars(sp.r) + ' <span class="note">' + (o.fz ? esc(spById(o.fz[0]).name) + ' ＋ ' + esc(spById(o.fz[1]).name) + ' の合体' : '合体の子') + '</span>' : sp.limited ? '<span class="note">' + sp.month + '月の季節の子</span>' : stars(sp.r) + ' <span class="note">' + k.emo + k.name + '</span>') + '</p>';
@@ -738,8 +740,9 @@ var UI = (function () {
     Object.keys(PERS).forEach(function (pk) { h += '<span class="' + (o.pers[pk] ? 'on' : '') + '">' + PERS[pk].name + '</span>'; });
     h += '</div>';
     if (o.shiny) h += '<b class="zsub">✨ ピカピカ色</b><div class="big"><img src="' + fuwaURL(sp, { stage: 2, shiny: true }) + '" style="width:120px"></div>';
-    h += '<button class="btn wide sub" type="button" data-act="exch" data-k="' + sid + '" data-x="egg"' + (S.kakera < KAKERA_EGG ? ' disabled' : '') + '>🥚 もう1つたまごをもらう(🧩' + KAKERA_EGG + ')</button>';
-    if (o.raised[2]) h += '<button class="btn wide" type="button" data-act="exch" data-k="' + sid + '" data-x="shiny" style="margin-top:8px"' + (S.kakera < KAKERA_SHINY ? ' disabled' : '') + '>✨ ピカピカたまごと交換(🧩' + KAKERA_SHINY + ')</button>';
+    if (!featOn('kakera')) h += lockNote('kakera', 'かけらで交換');
+    else h += '<button class="btn wide sub" type="button" data-act="exch" data-k="' + sid + '" data-x="egg"' + (S.kakera < KAKERA_EGG ? ' disabled' : '') + '>🥚 もう1つたまごをもらう(🧩' + KAKERA_EGG + ')</button>';
+    if (o.raised[2] && featOn('kakera')) h += '<button class="btn wide" type="button" data-act="exch" data-k="' + sid + '" data-x="shiny" style="margin-top:8px"' + (S.kakera < KAKERA_SHINY ? ' disabled' : '') + '>✨ ピカピカたまごと交換(🧩' + KAKERA_SHINY + ')</button>';
     h += '<p class="note" style="text-align:center">ちがう変異や性格をめざせるよ。今 🧩' + S.kakera + 'こ</p>';
     openSheet(h, 'zd');
   }
@@ -877,6 +880,7 @@ var UI = (function () {
       else if (e.t === 'hoiku') { var q = petByUid(e.uid); if (q) msgs.push('🏫 ' + esc(nm(q)) + 'が' + (e.to === 2 ? '成体' : '変態中') + 'になったよ'); }
       else if (e.t === 'toNiwa') { var q2 = petByUid(e.uid); if (q2) msgs.push(['🌳 成体になった' + esc(nm(q2)) + 'は、うら庭に引っこしたよ', 1]); }
     });
+    if (!featOn('ach')) achs = [];   // 実績が 開くまでは お知らせしない(開いたときに まとめて見られる)
     if (achs.length === 1) msgs.push(['🏆 実績「' + achs[0].name + '」 <i class="cn"></i>+' + achs[0].coin, 1]);
     else if (achs.length > 1) { var c = 0; achs.forEach(function (a) { c += a.coin; }); msgs.push(['🏆 実績を' + achs.length + 'こ達成! <i class="cn"></i>+' + c, 1]); }
     if (lv) msgs.unshift(['⬆️ 飼い主ランク' + lv.lv + 'にアップ! <i class="cn"></i>+' + lv.coin, 1]);
@@ -996,7 +1000,7 @@ var UI = (function () {
         case 'loginClaim': var b = claimLogin(); if (b) { SND.play('coin'); toast('📡 補給便 ' + (b.coin ? '<i class="cn"></i>+' + b.coin + ' ' : '') + (b.kakera ? '🧩+' + b.kakera + ' ' : '') + (b.ticket ? '<i class="tk-i"></i>+' + b.ticket : ''), true); } loginSheet(); renderTop(); roomDots(); renderTabs(); afterEvents(); break;
         case 'ach': SND.play('tap'); achSheet(k); break;
         case 'lvinfo': SND.play('tap'); lvSheet(); break;
-        case 'photo': var ph = takePhoto(); if (ph) { SND.play('coin'); toast('📸 パシャ!アルバムに残したよ(🏆→アルバム)'); afterEvents(); } break;
+        case 'photo': var ph = takePhoto(); if (ph) { SND.play('coin'); toast(featOn('ach') ? '📸 パシャ!アルバムに残したよ(🏆→アルバム)' : '📸 パシャ!写真をとっておいたよ(アルバムは飼い主ランク' + FEAT_MAP.ach.lv + 'で見られるよ)'); afterEvents(); } break;
         case 'weekClaim': var wr = claimWeek(+a.getAttribute('data-i')); if (wr) { SND.play('coin'); toast('🗓️ <i class="cn"></i>+' + wr.coin + ' 🧩+' + wr.kakera + (wr.ticket ? ' <i class="tk-i"></i>+1 全部達成!' : ''), true); } missionsSheet(); renderTop(); afterEvents(); roomDots(); break;
         case 'setBg': if (setBg(k)) { SND.play('happy'); roomKey = ''; shopSheet('bg'); renderRoom(); renderPet(); } else { SND.play('bad'); toast('まだ開いていないよ'); } break;
         case 'lab': SND.play('tap'); if (k) { labA = +k; labB = 0; } labSheet(); break;
