@@ -1,8 +1,8 @@
-/* core.js — ゲームの なかみ(じょうたい・時間・お世話・ガチャ・あずかり所・ほいくえん・ミッション・実績・ほぞん) */
+/* core.js — ゲームの なかみ(じょうたい・時間・お世話・ガチャ・あずかり所・ほいくえん・うら庭・あやしまれ・日記・ミッション・実績・ほぞん) */
 'use strict';
 
-var SAVE_KEY = 'fuwamochi-save-v1';
-var CAN_SAVE = (function () { try { localStorage.setItem('fm-t', '1'); localStorage.removeItem('fm-t'); return true; } catch (e) { return false; } })();
+var SAVE_KEY = 'kimokawa-alien-save-v1';   // ふわもち時代の データとは べつ
+var CAN_SAVE = (function () { try { localStorage.setItem('ka-t', '1'); localStorage.removeItem('ka-t'); return true; } catch (e) { return false; } })();
 var S = null;          // ぜんぶの じょうたい
 var EVQ = [];          // 画面に しらせる できごと(UI が とりだす)
 
@@ -21,22 +21,24 @@ function newState() {
     login: { last: '', day: 0, total: 0, pending: false },
     mis: { date: '', list: [], all: false },
     ach: {}, room: { wall: 'w_pink', items: { rug: 'r_pink', wall: 'i_clock' }, have: ['w_pink', 'r_pink', 'i_clock'] },
-    cnt: { feed: 0, snack: 0, pet: 0, bath: 0, clean: 0, ball: 0, games: 0, gacha: 0, adult: 0, tabi: 0, shiny: 0, buy: 0, coinsGame: 0, hoiku: 0, back: 0 },
+    cnt: { feed: 0, snack: 0, pet: 0, bath: 0, clean: 0, ball: 0, games: 0, gacha: 0, adult: 0, tabi: 0, shiny: 0, buy: 0, coinsGame: 0, hoiku: 0, back: 0, gero: 0, mib: 0, niwa: 0, hon: 0 },
     persSeen: {}, stamps: [], best: { catch: 0, look: 0, card: 99, balloon: 0 },
-    set: { sound: true }, tut: 0, petDay: { date: '', n: 0 }, gameDay: { date: '', n: 0 }, limitedGot: {}
+    set: { sound: true }, tut: 0, petDay: { date: '', n: 0 }, gameDay: { date: '', n: 0 }, limitedGot: {},
+    ayashi: 0, diary: [], hints: {}, niwaDay: { date: '', n: 0 }, dayCnt: { d: '', feed: 0, pet: 0, food: '' }, likes: {}
   };
 }
 function newPet(sid) {
   return { uid: S.nextUid++, sid: sid, stage: -1, place: 'egg', exp: 0, hunger: 60, happy: 70, energy: 85, clean: 90, naka: 0,
     poop: 0, poopT: 0, sick: false, sleep: false, lights: true, nightSleep: false, bad: 0, neglect: 0, sickN: 0,
     care: { snack: 0, play: 0, pet: 0, clean: 0, sleep: 0 }, pers: '', form: '', shiny: false, shinyEgg: false, born: 0, eggTap: 0, got: Date.now(),
-    day: { d: '', exp: 0, naka: 0 }, nick: '' };
+    day: { d: '', exp: 0, naka: 0 }, nick: '', lastFood: '', visit: '', nakaT: 0 };
 }
 function P() { for (var i = 0; i < S.pets.length; i++) if (S.pets[i].uid === S.active && S.pets[i].place === 'home') return S.pets[i]; return null; }
 function petByUid(u) { for (var i = 0; i < S.pets.length; i++) if (S.pets[i].uid === u) return S.pets[i]; return null; }
 function ownedCount() { var n = 0; SPECIES.forEach(function (s) { if (S.owned[s.id]) n++; }); return n; }
 function eggList() { return S.pets.filter(function (p) { return p.place === 'egg'; }); }
-function nakamaList() { return S.pets.filter(function (p) { return p.place !== 'egg'; }); }
+function nakamaList() { return S.pets.filter(function (p) { return p.place !== 'egg' && p.place !== 'niwa'; }); }   // うら庭の子は 数に 入らない
+function niwaList() { return S.pets.filter(function (p) { return p.place === 'niwa'; }); }
 function hoikuList() { return S.pets.filter(function (p) { return p.place === 'hoiku'; }); }
 function formCount() { var n = 0, k; for (k in S.owned) if (S.owned[k].forms) n += Object.keys(S.owned[k].forms).length; return n; }
 
@@ -52,7 +54,7 @@ function fixState(o) {   // 古い データや かけた データでも うご
   var base = newState(), k;
   if (!o || typeof o !== 'object' || !o.pets) throw new Error('bad');
   for (k in base) if (o[k] === undefined) o[k] = base[k];
-  ['gacha', 'login', 'mis', 'room', 'cnt', 'best', 'set', 'petDay', 'gameDay'].forEach(function (n) { for (var j in base[n]) if (o[n][j] === undefined) o[n][j] = base[n][j]; });
+  ['gacha', 'login', 'mis', 'room', 'cnt', 'best', 'set', 'petDay', 'gameDay', 'niwaDay', 'dayCnt'].forEach(function (n) { for (var j in base[n]) if (o[n][j] === undefined) o[n][j] = base[n][j]; });
   for (k in o.owned) { var w = o.owned[k]; if (!w.forms) w.forms = {}; if (!w.pers) w.pers = {}; if (!w.raised) w.raised = [0, 0, 0]; }
   var eggs = 0;
   o.pets.forEach(function (p) {
@@ -92,6 +94,8 @@ function tick(now) {
   S.last = now;
   dt = Math.min(dt, 60 * 24 * 7);              // 7日より ながく るすでも 計算は 7日ぶんまで(しなない・いえでしない)
   hoikuList().forEach(function (q) { hoikuStep(q, dt); });
+  S.pets.forEach(function (q) { if (q.place === 'rest' && q.stage >= 0) nakaTime(q, dt * 1.5 / 1440); if (q.place === 'niwa') nakaTime(q, dt * 2 / 1440); });
+  S.ayashi = clamp((S.ayashi || 0) - dt / 6, 0, 100);
   var p = P();
   if (!p || p.stage < 0) return;
   var steps = Math.floor(dt / 5), rest = dt - steps * 5, t = now - dt * 60000, i;
@@ -106,6 +110,7 @@ function step(p, m, d) {
   } else {
     p.hunger -= 0.45 * f; p.happy -= 0.36 * f; p.energy -= (night ? 0.5 : 0.3) * f; p.clean -= 0.18 * f;
     if (p.hunger < 20 || p.poop >= 2 || p.sick) p.happy -= 0.2 * f;
+    if (p.happy < 25) S.ayashi = clamp(S.ayashi + 0.5 * f, 0, 100);   // さみしくて さわぐと 近所に あやしまれる
     if (p.sick) p.energy -= 0.15 * f;
     p.poopT += m;
     if (p.poopT >= 150) { p.poopT = 0; if (p.poop < 4) { p.poop++; p.clean -= 12; } }
@@ -120,13 +125,28 @@ function step(p, m, d) {
   if (p.bad >= 180 && !p.sick) { p.sick = true; p.sickN++; p.bad = 0; }
   if (p.hunger < 15 || p.happy < 15 || p.clean < 15) p.neglect += m;
 }
-/* ほいくえん: おなかは へらない。ゆっくり 育つ(のんびり 育つので のんびりやに なりやすい) */
+/* 時間で ふえる なかよし(1日の 上限とは べつ。はしたは nakaT に ためる) */
+function nakaTime(p, n) { p.nakaT = (p.nakaT || 0) + n; var w = Math.floor(p.nakaT); if (w > 0) { p.nakaT -= w; p.naka = clamp(p.naka + w, 0, 100); } }
+/* ほいくえん: おなかは へらない。ゆっくり 育つ(のんびり 育つので ねぼすけ・ぶよぶよ変異に なりやすい。ピカピカ色には ならない) */
 function hoikuStep(p, minutes) {
-  if (p.stage < 0 || p.stage >= 2) return;
+  if (p.stage < 0) return;
+  nakaTime(p, minutes * 3 / 1440);
+  if (p.stage >= 2) return;
   p.exp += minutes / 5 * 0.12;
   p.care.sleep += minutes / 600;
-  var g = growTo(p);
-  if (g) EVQ.push({ t: 'hoiku', uid: p.uid, to: g.to });
+  var g, n = 0;
+  while ((g = growTo(p)) && n++ < 3) {   // 長い るすでも 段階を くり返して 育つ
+    EVQ.push({ t: 'hoiku', uid: p.uid, to: g.to });
+    if (g.to === 2) { p.place = 'niwa'; S.cnt.niwa++; EVQ.push({ t: 'toNiwa', uid: p.uid }); break; }   // 成体は うら庭へ(ほいくえんの 枠を あける)
+  }
+}
+/* ようすを 見に行く(ほいくえんの子 1日1回)。えらんだ お世話で 変異が かわる */
+var VISIT = { pet: { care: 'pet', n: 25, msg: 'なでなで…ぬるっ' }, play: { care: 'play', n: 12, msg: 'いっしょに遊んだ!' }, snack: { care: 'snack', n: 9, msg: 'おやつをあげた!' }, clean: { care: 'clean', n: 9, msg: 'ぬめりを取った!' } };
+function canVisit(p) { return p && p.place === 'hoiku' && p.visit !== today(); }
+function hoikuVisit(uid, kind) {
+  var p = petByUid(uid), v = VISIT[kind]; if (!canVisit(p) || !v) return null;
+  tick(); p.visit = today(); p.care[v.care] += v.n; p.naka = clamp(p.naka + 2, 0, 100); addXP(3); checkAch(); save();
+  return { msg: v.msg };
 }
 
 /* ---------- けいけん・レベル ---------- */
@@ -153,6 +173,7 @@ function newDayCheck() {
     S.mis = { date: d, list: list, all: false };
   }
   if (S.login.last !== d) {
+    if (S.login.last) writeDayDiary(S.dayCnt);
     S.login.last = d; S.login.day = (S.login.day % 7) + 1; S.login.total++; S.login.pending = true;
   }
 }
@@ -161,7 +182,7 @@ function claimLogin() {
   var b = LOGIN_BONUS[S.login.day - 1];
   if (b.coin) S.coins += b.coin; if (b.kakera) S.kakera += b.kakera; if (b.ticket) S.tickets += b.ticket;
   S.login.pending = false; addXP(10); checkAch(); save();
-  return b;
+  return { coin: b.coin, kakera: b.kakera, ticket: b.ticket, msg: HOME_MSG[S.login.day - 1] };
 }
 function claimMission(i) {
   var m = S.mis.list[i]; if (!m || !m.done || m.got) return false;
@@ -179,58 +200,89 @@ function careExp(p, wasLow) {
   if (got > 0) addXP(2);
 }
 
+/* ---------- あやしまれメーター・日記・笑える反応 ---------- */
+function addAyashi(n) { S.ayashi = clamp((S.ayashi || 0) + n, 0, 100); }
+function mibReady() { var p = P(); return S.ayashi >= 100 && p && p.stage >= 0; }
+function mibResolve(spot) {   // 黒い服の人から かくす。3つのうち 2つは うまくいく
+  var ng = Math.floor(Date.now() / 1000) % 3, ok = spot !== ng, p = P();
+  if (ok) { S.ayashi = 20; S.coins += 30; S.cnt.mib++; addDiary('黒い服の 人間が 来た。チキュウジンが ' + ['押し入れ', '冷蔵庫', 'ふとん'][spot] + 'に かくして くれた。ドキドキした。'); }
+  else { S.ayashi = 55; if (p) gain(p, 'happy', -8); addDiary('黒い服の 人間に 見つかり そうに なった。「ぬいぐるみです」で ごまかした。あぶなかった。'); }
+  checkAch(); save(); return { ok: ok };
+}
+function addDiary(t) { S.diary.unshift({ d: today(), t: t }); if (S.diary.length > 60) S.diary.length = 60; }
+function dayCnt() { var d = today(); if (S.dayCnt.d !== d) S.dayCnt = { d: d, feed: 0, pet: 0, food: '' }; return S.dayCnt; }
+function writeDayDiary(old) {   // 1日の おわりに エイリアンが 日記を 書く
+  var p = P(); if (!p || p.stage < 0 || !old || !old.d) return;
+  var t = DIARY_T[(S.login.total + p.uid) % DIARY_T.length], f = foodById(old.food);
+  t = t.replace('{feed}', old.feed || 0).replace('{pet}', old.pet || 0).replace('{food}', f ? f.name : 'くつした');
+  S.diary.unshift({ d: old.d, t: t, n: spById(p.sid).name }); if (S.diary.length > 60) S.diary.length = 60;
+}
+function seeFood(sp, kind) { var k = sp.id + kind; if (!S.likes[k]) { S.likes[k] = 1; return true; } return false; }
+var GAGS = [
+  { id: 'gep', msg: 'ゲェェップ…(ミントの香り)', ay: 1 },
+  { id: 'onara', msg: 'プスゥ〜…緑のけむりが出た!', ay: 3 },
+  { id: 'kushami', msg: 'ハ…ハ…ブェックション!!体が分かれかけた!', ay: 2 },
+  { id: 'nobiru', msg: 'びよ〜〜〜ん(のびた)', ay: 0 }
+];
 function act(type, arg) {
   var p = P();
-  if (!p) return { ok: false, msg: 'なかまの画面から、育てる子をえらんでね' };
+  if (!p) return { ok: false, msg: 'なかまの画面から、育てる子を選んでね' };
   if (p.stage < 0) return { ok: false, msg: 'まだたまごだよ。たまごをタップしてね' };
-  if (p.sleep && type !== 'lights' && type !== 'pet') return { ok: false, msg: 'すやすや寝ているよ…💤' };
-  var r = { ok: true }, f, b;
+  if (p.sleep && type !== 'lights' && type !== 'pet') return { ok: false, msg: 'グゥ…ゴポポ…(寝ている)' };
+  var r = { ok: true }, f, b, sp = spById(p.sid), dc = dayCnt();
   switch (type) {
-    case 'feed':
-      f = arg; if (p.hunger >= 96) return { ok: false, msg: 'おなかいっぱい!' };
-      if (S.coins < f.cost) return { ok: false, msg: 'コインがたりないよ' };
-      S.coins -= f.cost; b = gain(p, 'hunger', f.hunger); gain(p, 'happy', f.happy || 0); if (f.energy) gain(p, 'energy', f.energy);
-      if (f.naka) addNaka(p, f.naka);
-      careExp(p, b < 60); S.cnt.feed++; missionProg('feed'); r.fx = f.emo; r.snd = 'eat'; r.msg = pick(['もぐもぐ…おいしい!', 'ぱくっ!', 'おいしいね〜']); break;
-    case 'snack':
-      f = arg; if (p.hunger >= 99) return { ok: false, msg: 'もう入らないよ〜' };
-      if (S.coins < f.cost) return { ok: false, msg: 'コインがたりないよ' };
-      S.coins -= f.cost; gain(p, 'hunger', f.hunger); b = gain(p, 'happy', f.happy);
-      if (f.naka) addNaka(p, f.naka);
-      p.care.snack++; careExp(p, b < 60); S.cnt.snack++; missionProg('snack'); r.fx = f.emo; r.snd = 'eat'; r.msg = pick(['あま〜い!', 'しあわせ〜', 'もう1こほしいな']); break;
-    case 'ball':
-      if (p.energy < 10) return { ok: false, msg: 'つかれちゃった…寝かせてあげよう' };
-      b = gain(p, 'happy', 16); gain(p, 'energy', -8); gain(p, 'hunger', -4);
-      p.care.play++; careExp(p, b < 60); S.cnt.ball++; missionProg('ball'); r.fx = 'ball'; r.snd = 'pop'; r.msg = pick(['えいっ!', 'たのしい〜!', 'もっと遊ぼ!']); break;
-    case 'bath':
-      if (p.clean >= 95 && p.poop === 0) return { ok: false, msg: 'もうぴかぴかだよ✨' };
-      b = gain(p, 'clean', 100); gain(p, 'happy', 4); p.poop = 0;
-      p.care.clean++; careExp(p, b < 60); S.cnt.bath++; missionProg('bath'); r.fx = 'bath'; r.snd = 'bubble'; r.msg = pick(['あわあわ〜', 'さっぱり!', 'いい気もち〜']); break;
-    case 'clean':
-      if (p.poop <= 0) return { ok: false, msg: 'うんちはないよ。きれいきれい!' };
-      var n = p.poop; p.poop = 0; b = gain(p, 'clean', 10 * n); gain(p, 'happy', 3);
-      p.care.clean++; careExp(p, true); S.cnt.clean += n; missionProg('clean', n); r.fx = 'sweep'; r.snd = 'sweep'; r.msg = 'すっきり!ありがとう'; break;
-    case 'lights':
-      if (p.sleep && p.lights) {   // 自分で 寝た子の 電気を けす
-        p.lights = false; p.care.sleep++; careExp(p, true); r.snd = 'sleep'; r.msg = 'でんきを消したよ。おやすみ…'; break;
+    case 'feed': case 'snack':
+      f = arg; if (p.hunger >= (type === 'feed' ? 96 : 99)) return { ok: false, msg: 'おなかパンパン!もう入らない' };
+      if (S.coins < f.cost) return { ok: false, msg: 'コインが足りないよ' };
+      S.coins -= f.cost; r.food = f.id; dc.feed++; dc.food = f.id;
+      if (f.id === dislikeOf(sp)) {   // 苦手な物は 吐き出す
+        gain(p, 'hunger', 5); gain(p, 'happy', -4); addAyashi(4); S.cnt.gero++;
+        r.newDis = seeFood(sp, 'D'); r.fx = 'gero'; r.snd = 'gero'; r.expr = 'gero'; r.msg = pick(['オエェ〜ッ!!(' + f.name + 'は苦手みたい)', 'ゲロロロ…' + f.name + 'をピカピカにして返された', 'ペッ!!' + f.name + 'は口に合わないらしい']);
+        if (type === 'feed') { S.cnt.feed++; missionProg('feed'); } else { S.cnt.snack++; missionProg('snack'); }
+        p.lastFood = ''; break;
       }
+      var like = f.id === likeOf(sp);
+      if (type === 'feed') { b = gain(p, 'hunger', f.hunger); gain(p, 'happy', (f.happy || 0) * (like ? 2 : 1)); if (f.energy) gain(p, 'energy', f.energy); S.cnt.feed++; missionProg('feed'); }
+      else { gain(p, 'hunger', f.hunger); b = gain(p, 'happy', f.happy * (like ? 1.5 : 1)); p.care.snack++; S.cnt.snack++; missionProg('snack'); }
+      if (f.naka) addNaka(p, f.naka);
+      if (like) { addNaka(p, 1); r.newLike = seeFood(sp, 'L'); r.msg = pick(['ウマァァ!!大好物の' + f.name + 'だ!', f.name + '!!' + f.name + '!!(目が全部かがやいた)']); }
+      else r.msg = pick(['ムシャ…ゴリ…ボリ…', 'ズゾゾ…(丸のみした)', 'クチャ…クチャ…うまいらしい']);
+      careExp(p, b < 60 || like); p.lastFood = f.id; r.fx = 'food'; r.snd = 'eat';
+      if (Math.random() < 0.15) { r.gag = GAGS[0]; addAyashi(1); }
+      break;
+    case 'ball':
+      if (p.energy < 10) return { ok: false, msg: 'ぐったり…寝かせてあげよう' };
+      b = gain(p, 'happy', 16); gain(p, 'energy', -8); gain(p, 'hunger', -4); addAyashi(3);
+      p.care.play++; careExp(p, b < 60); S.cnt.ball++; missionProg('ball'); r.fx = 'ball'; r.snd = 'pop'; r.msg = pick(['ギュルルン!(はねまわった)', 'キャッキャッ!(触手でキャッチ)', 'ボヨヨン!もっと!']); break;
+    case 'bath':
+      if (p.clean >= 95 && p.poop === 0) return { ok: false, msg: 'もうぬめりは取れてるよ' };
+      b = gain(p, 'clean', 100); gain(p, 'happy', 4); p.poop = 0;
+      p.care.clean++; careExp(p, b < 60); S.cnt.bath++; missionProg('bath'); r.fx = 'bath'; r.snd = 'bubble'; r.msg = pick(['ぬめりがドロ〜ッと取れた!', 'ツルツルになった!(すぐまたぬめる)', 'あわあわ…ゴポポ']); break;
+    case 'clean':
+      if (p.poop <= 0) return { ok: false, msg: 'ぬけがらはないよ。きれい!' };
+      var n = p.poop; p.poop = 0; b = gain(p, 'clean', 10 * n); gain(p, 'happy', 3);
+      p.care.clean++; careExp(p, true); S.cnt.clean += n; missionProg('clean', n); r.fx = 'sweep'; r.snd = 'sweep'; r.msg = 'ぬけがらをそうじした!(ちょっとさみしそう)'; break;
+    case 'lights':
+      if (p.sleep && p.lights) { p.lights = false; p.care.sleep++; careExp(p, true); r.snd = 'sleep'; r.msg = '電気を消したよ。目が順番に閉じていく…'; break; }
       if (p.sleep) {
         p.sleep = false; p.lights = true; p.wokeAt = Date.now();
-        if (isNight() || p.energy < 50) { gain(p, 'happy', -6); r.msg = 'ふぁ…まだ眠いよ…'; } else r.msg = 'おはよう!';
+        if (isNight() || p.energy < 50) { gain(p, 'happy', -6); r.msg = 'ギュ…まだ眠い…'; } else r.msg = 'ポコッ!(起きた)';
         r.snd = 'tap'; break;
       }
-      if (p.energy >= 85 && !isNight()) return { ok: false, msg: 'まだ眠くないよ!' };
+      if (p.energy >= 85 && !isNight()) return { ok: false, msg: 'まだ眠くないって!' };
       p.sleep = true; p.lights = false; p.nightSleep = isNight(); p.care.sleep++; careExp(p, p.energy < 50);
-      r.snd = 'sleep'; r.msg = 'おやすみなさい…'; break;
+      r.snd = 'sleep'; r.msg = 'おやすみ…(母星の夢を見るらしい)'; break;
     case 'med':
-      if (!p.sick) return { ok: false, msg: '元気だよ!くすりはいらないよ' };
-      p.sick = false; p.bad = 0; gain(p, 'happy', -5); careExp(p, true); r.fx = '💊'; r.snd = 'happy'; r.msg = 'にがい…でも元気になった!'; break;
+      if (!p.sick) return { ok: false, msg: '元気だよ!宇宙ぐすりはいらない' };
+      p.sick = false; p.bad = 0; gain(p, 'happy', -5); careExp(p, true); r.fx = 'med'; r.snd = 'happy'; r.msg = 'ニガッ!…でも宇宙かぜが治った!'; break;
     case 'pet':
-      if (p.sleep) return { ok: true, msg: 'すやすや…(なでなで)', fx: 'heart', snd: 'tap' };
-      gain(p, 'happy', 3); p.care.pet++; S.cnt.pet++;
+      if (p.sleep) return { ok: true, msg: 'ネチョ…(寝ながらぬるっとした)', fx: 'heart', snd: 'tap' };
+      gain(p, 'happy', 3); p.care.pet++; S.cnt.pet++; dc.pet++;
       if (S.petDay.date !== today()) S.petDay = { date: today(), n: 0 };
       if (S.petDay.n < 20) { S.petDay.n++; if (S.petDay.n % 3 === 0) addNaka(p, 1); if (S.petDay.n % 2 === 0) addExp(p, 1); }
-      missionProg('pet'); r.fx = 'heart'; r.snd = 'pop'; r.msg = pick(['えへへ', 'くすぐったい!', 'だいすき!', 'もっと〜']); break;
+      missionProg('pet'); r.fx = 'heart'; r.snd = 'pop'; r.msg = pick(['ぬるっ', 'ネチョォ…(うれしいらしい)', 'ぷるるん!', 'ギュルル♪', 'ヌメ〜(手がべたべた)']);
+      if (Math.random() < 0.12) { r.gag = pick(GAGS); addAyashi(r.gag.ay); r.msg = r.gag.msg; }
+      break;
   }
   checkAch(); save();
   return r;
@@ -258,7 +310,7 @@ function growTo(p) {   // 成長できたら 段階を 上げる(ほいくえん
   discover(p.sid);   // 念のため(図鑑の記録が なくても こわれないように)
   if (p.stage === 0 && p.exp >= GROW_EXP[0]) { p.stage = 1; S.owned[p.sid].raised[1] = 1; addXP(20); return { to: 1 }; }
   if (p.stage === 1 && p.exp >= GROW_EXP[1]) {
-    p.stage = 2; var o = S.owned[p.sid]; o.raised[2] = 1;
+    p.stage = 2; var o = S.owned[p.sid]; o.raised[1] = 1; o.raised[2] = 1;
     decideAdult(p);
     o.forms[p.form] = 1; o.pers[p.pers] = 1;
     if (p.shiny) { o.shiny = 1; S.cnt.shiny++; }
@@ -271,7 +323,7 @@ function checkGrow(p) {
   if (!p || p.stage < 0 || p.sleep) return null;
   var g = growTo(p); if (g) save(); return g;
 }
-function canTabidachi(p) { return p && p.stage === 2 && p.naka >= 100; }
+function canTabidachi(p) { return p && p.stage === 2 && p.naka >= KIKAN_NAKA; }
 function tabidachi(uid) {
   var p = petByUid(uid); if (!canTabidachi(p)) return null;
   S.stamps.push({ sid: p.sid, pers: p.pers, form: p.form, shiny: p.shiny, date: today() });
@@ -287,7 +339,7 @@ function tabidachi(uid) {
 function canRaise() { return nakamaList().length < MAX_NAKAMA; }
 function setActive(uid) {   // 育てる子を えらぶ(いまの子は「なかま」で おやすみ)
   var p = petByUid(uid); if (!p) return { ok: false };
-  if (p.place === 'egg' && !canRaise()) return { ok: false, msg: 'なかまがいっぱい(' + MAX_NAKAMA + 'ひき)。たびだちさせると、あきができるよ' };
+  if ((p.place === 'egg' || p.place === 'niwa') && !canRaise()) return { ok: false, msg: 'なかまがいっぱい(' + MAX_NAKAMA + 'ひき)。成体をうら庭に出すと、あきができるよ' };
   tick();
   var cur = P(); if (cur && cur.uid !== uid) cur.place = 'rest';
   p.place = 'home'; S.active = uid; S.last = Date.now(); save();
@@ -295,12 +347,31 @@ function setActive(uid) {   // 育てる子を えらぶ(いまの子は「な�
 }
 function toHoiku(uid) {
   var p = petByUid(uid); if (!p || p.stage < 0) return { ok: false };
-  if (p.stage >= 2) return { ok: false, msg: 'おとなは、ほいくえんには入れないよ' };
+  if (p.stage >= 2) return { ok: false, msg: '成体は、ほいくえんには入れないよ。うら庭に出してね' };
   if (hoikuList().length >= HOIKU_MAX) return { ok: false, msg: 'ほいくえんはいっぱい(' + HOIKU_MAX + 'ひきまで)' };
   tick();
   if (p.place === 'home') S.active = 0;
   p.place = 'hoiku'; p.sleep = false; p.poop = 0; p.sick = false;
   S.cnt.hoiku++; checkAch(); save(); return { ok: true };
+}
+function eggToHoiku(uid) {   // あずかり所の たまごを かえして そのまま ほいくえんへ
+  var p = petByUid(uid); if (!p || p.place !== 'egg') return { ok: false };
+  if (!canRaise()) return { ok: false, msg: 'なかまがいっぱい(' + MAX_NAKAMA + 'ひき)。成体をうら庭に出してね' };
+  if (hoikuList().length >= HOIKU_MAX) return { ok: false, msg: 'ほいくえんはいっぱい(' + HOIKU_MAX + 'ひきまで)' };
+  tick(); hatch(p); p.place = 'hoiku'; S.cnt.hoiku++; checkAch(); save(); return { ok: true };
+}
+function toNiwa(uid) {
+  var p = petByUid(uid); if (!p || p.stage < 2) return { ok: false, msg: '成体だけ、うら庭に出せるよ' };
+  tick(); if (p.place === 'home') S.active = 0;
+  p.place = 'niwa'; p.sleep = false; p.poop = 0; p.sick = false; S.cnt.niwa++; checkAch(); save(); return { ok: true };
+}
+/* うら庭の子が ときどき 遊びに来る(1時間ごとに 1ぴき) */
+function niwaVisitor() { var L = niwaList(); if (!L.length) return null; return L[Math.floor(Date.now() / 3600000) % L.length]; }
+function niwaPat(uid) {
+  var p = petByUid(uid); if (!p || p.place !== 'niwa') return null;
+  if (S.niwaDay.date !== today()) S.niwaDay = { date: today(), n: 0 };
+  if (S.niwaDay.n >= NIWA_VISIT_CAP) return { ok: false };
+  S.niwaDay.n++; p.naka = clamp(p.naka + 1, 0, 100); S.coins += 3; save(); return { ok: true, naka: p.naka };
 }
 function fromHoiku(uid) { var p = petByUid(uid); if (!p) return; tick(); p.place = 'rest'; save(); }
 function eggBack(uid) {   // たまごを かけらに もどす
@@ -337,9 +408,9 @@ function gachaPull(useTicket) {
   return res;
 }
 function tenjoLeft() { return GACHA_TENJO - S.gacha.since; }
-function exchange(sid, kind) {   // かけらで 交換: new=まだ会っていない子 / egg=会った子を もう1つ / shiny=きらきらたまご
+function exchange(sid, kind) {   // かけらで 交換: new=まだ会っていない子 / egg=会った子を もう1つ / shiny=ピカピカたまご
   var sp = spById(sid), cost = kind === 'shiny' ? KAKERA_SHINY : kind === 'egg' ? KAKERA_EGG : KAKERA_COST[sp.r - 1];
-  if (kind === 'shiny' && !(S.owned[sid] && S.owned[sid].raised[2])) return { ok: false, msg: 'おとなまで育てた子だけ交換できるよ' };
+  if (kind === 'shiny' && !(S.owned[sid] && S.owned[sid].raised[2])) return { ok: false, msg: '成体まで育てた子だけ交換できるよ' };
   if (S.kakera < cost) return { ok: false, msg: 'かけらがたりないよ(あと' + (cost - S.kakera) + 'こ)' };
   if (eggList().length >= MAX_EGGS) return { ok: false, msg: 'たまごのあずかり所がいっぱい(' + MAX_EGGS + 'こ)だよ' };
   var wasNew = !S.owned[sid];
@@ -394,6 +465,10 @@ function achCond(id) {
     case 'tabi1': return S.cnt.tabi >= 1;
     case 'tabi5': return S.cnt.tabi >= 5;
     case 'hoiku1': return S.cnt.hoiku >= 1;
+    case 'niwa1': return S.cnt.niwa >= 1;
+    case 'gero10': return S.cnt.gero >= 10;
+    case 'mib3': return S.cnt.mib >= 3;
+    case 'like8': var lk = 0, kk; for (kk in S.likes) if (kk.slice(-1) === 'L') lk++; return lk >= 8;
     case 'col10': return n >= 10; case 'col30': return n >= 30; case 'col60': return n >= 60; case 'col90': return n >= 90; case 'col120': return n >= SPECIES.length;
     case 'keiall': return KEI.every(function (k) { return SPECIES.some(function (s) { return s.kei === k.id && S.owned[s.id]; }); });
     case 'star5': return SPECIES.some(function (s) { return s.r === 5 && S.owned[s.id]; });
@@ -431,7 +506,7 @@ function gameReward(kind, score, coin) {
   if (kind === 'look' && score > S.best.look) S.best.look = score;
   if (kind === 'card' && score < S.best.card) S.best.card = score;
   if (kind === 'balloon' && score > S.best.balloon) S.best.balloon = score;
-  S.coins += coin; S.cnt.coinsGame += coin; missionProg('game'); missionProg('score', coin);
+  S.coins += coin; S.cnt.coinsGame += coin; missionProg('game'); missionProg('score', coin); addAyashi(2);
   var p = P();
   if (full) {
     addXP(5);

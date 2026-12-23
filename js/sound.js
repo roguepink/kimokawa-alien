@@ -35,7 +35,13 @@ var SND = (function () {
     rare: function () { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.09, 0.22, 'triangle', 0.09); }); },
     level: function () { [659, 784, 988, 1319].forEach(function (f, i) { tone(f, i * 0.08, 0.2, 'square', 0.05); }); },
     miss: function () { tone(330, 0, 0.12, 'square', 0.05, 220); },
-    get: function () { tone(988, 0, 0.06, 'sine', 0.1); tone(1480, 0.05, 0.1, 'sine', 0.1); }
+    get: function () { tone(988, 0, 0.06, 'sine', 0.1); tone(1480, 0.05, 0.1, 'sine', 0.1); },
+    gero: function () { tone(260, 0, 0.35, 'sawtooth', 0.06, 70); tone(180, 0.3, 0.2, 'square', 0.04, 90); },
+    onara: function () { for (var i = 0; i < 6; i++) tone(90 + Math.random() * 40, i * 0.05, 0.07, 'sawtooth', 0.06, 70); },
+    kushami: function () { tone(600, 0, 0.18, 'triangle', 0.05, 900); tone(1600, 0.22, 0.12, 'sawtooth', 0.05, 300); },
+    hon: function () { [1200, 900, 1500, 700, 1300].forEach(function (f, i) { tone(f, i * 0.05, 0.05, 'square', 0.035); }); },
+    mib: function () { tone(660, 0, 0.35, 'sine', 0.08); tone(520, 0.38, 0.5, 'sine', 0.08); },
+    ufo: function () { tone(400, 0, 0.5, 'sine', 0.06, 1200); }
   };
   return {
     play: function (n) { if (on && P[n]) try { P[n](); } catch (e) {} },

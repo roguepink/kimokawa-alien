@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#ffc2dc">
-<title>ふわもち育て</title>
-<meta name="description" content="たまごから生まれる120種のふわもちを育てて集めよう。お世話のしかたで、おとなのすがたが変わる。ぜんぶ無料でそろう、のんびり育成ゲーム。">
+<meta name="theme-color" content="#b8f06a">
+<title>キモかわエイリアン 飼育日記</title>
+<meta name="description" content="庭に落ちた隕石から、ぬめっとしたたまご…!120種のキモかわエイリアンを、こっそり育てて集めよう。くつしたを食べたり、ゲロを吐いたり、宇宙語でしゃべったり。全部無料でそろう育成ゲーム。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ふわもち">
+<meta name="apple-mobile-web-app-title" content="キモかわ飼育">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:type" content="website">
-<meta property="og:title" content="ふわもち育て">
-<meta property="og:description" content="たまごから生まれる120種のふわもちを育てて集めよう。お世話のしかたで、おとなのすがたが変わる。ぜんぶ無料でそろう、のんびり育成ゲーム。">
+<meta property="og:title" content="キモかわエイリアン 飼育日記">
+<meta property="og:description" content="庭に落ちた隕石から、ぬめっとしたたまご…!120種のキモかわエイリアンを、こっそり育てて集めよう。くつしたを食べたり、ゲロを吐いたり、宇宙語でしゃべったり。全部無料でそろう育成ゲーム。">
 <meta property="og:image" content="https://roguepink.github.io/fuwamochi/ogp.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -25,7 +25,7 @@
 <body>
 <div id="app">
   <header id="top">
-    <button class="lv" type="button" data-act="profile"><b>Lv.<span id="lvNum">1</span></b><span class="xp"><i id="xpBar"></i></span><small id="ttl">しょうごう なし</small></button>
+    <button class="lv" type="button" data-act="profile"><b>Lv.<span id="lvNum">1</span></b><span class="xp"><i id="xpBar"></i></span><small id="ttl">称号なし</small></button>
     <div class="money"><span><i class="cn"></i> <b id="coin">0</b></span><span>🧩 <b id="kak">0</b></span><span id="tkW">🎫 <b id="tk">0</b></span></div>
     <button class="ic" type="button" data-act="settings" aria-label="設定">⚙️</button>
   </header>
@@ -34,13 +34,13 @@
       <div id="status"></div>
       <div id="room"></div>
       <div id="acts">
-        <button class="act" type="button" data-act="food" data-k="gohan" id="a-feed"><span>🍙</span>ごはん</button>
-        <button class="act" type="button" data-act="food" data-k="oyatsu" id="a-snack"><span>🍰</span>おやつ</button>
-        <button class="act" type="button" data-act="care" data-k="ball" id="a-ball"><span>⚽</span>ボール</button>
-        <button class="act" type="button" data-act="care" data-k="bath" id="a-bath"><span>🛁</span>おふろ</button>
-        <button class="act" type="button" data-act="care" data-k="clean" id="a-clean"><span>🧹</span>そうじ</button>
-        <button class="act" type="button" data-act="care" data-k="lights" id="a-lights"><span>💡</span>ねかす</button>
-        <button class="act" type="button" data-act="care" data-k="med" id="a-med"><span>💊</span>くすり</button>
+        <button class="act" type="button" data-act="food" data-k="gohan" id="a-feed"><span>🧦</span>エサ</button>
+        <button class="act" type="button" data-act="food" data-k="oyatsu" id="a-snack"><span>🍬</span>おやつ</button>
+        <button class="act" type="button" data-act="care" data-k="ball" id="a-ball"><span>🌍</span>あそぶ</button>
+        <button class="act" type="button" data-act="care" data-k="bath" id="a-bath"><span>🫧</span>ぬめり取り</button>
+        <button class="act" type="button" data-act="care" data-k="clean" id="a-clean"><span>🐚</span>カラそうじ</button>
+        <button class="act" type="button" data-act="care" data-k="lights" id="a-lights"><span>💡</span>寝かす</button>
+        <button class="act" type="button" data-act="care" data-k="med" id="a-med"><span>💉</span>宇宙ぐすり</button>
         <button class="act" type="button" data-act="care" data-k="pet" id="a-pet"><span>🤚</span>なでる</button>
       </div>
     </section>
@@ -50,14 +50,14 @@
     <section id="scr-nakama" class="scr"><div class="scroll" id="nakamaBody"></div></section>
   </div>
   <nav id="tabs">
-    <button type="button" data-tab="home" class="on" id="t-home"><span>🏠</span>おうち</button>
+    <button type="button" data-tab="home" class="on" id="t-home"><span>🛸</span>飼育部屋</button>
     <button type="button" data-tab="play" id="t-play"><span>🎮</span>ゲーム</button>
-    <button type="button" data-tab="gacha" id="t-gacha"><span>🥚</span>ガチャ</button>
+    <button type="button" data-tab="gacha" id="t-gacha"><span>☄️</span>ガチャ</button>
     <button type="button" data-tab="zukan" id="t-zukan"><span>📖</span>図鑑</button>
     <button type="button" data-tab="nakama" id="t-nakama"><span>💞</span>なかま</button>
   </nav>
 </div>
-<div id="sheet" class="hidden"><div class="sbg" data-act="close"></div><div class="sbox"><button class="sx" type="button" data-act="close" aria-label="とじる">×</button><div id="sheetBody"></div></div></div>
+<div id="sheet" class="hidden"><div class="sbg" data-act="close"></div><div class="sbox"><button class="sx" type="button" data-act="close" aria-label="閉じる">×</button><div id="sheetBody"></div></div></div>
 <div id="toasts"></div>
 <div id="tut" class="hidden"><div class="tut-ring"></div><div class="tut-hand">👆</div><div class="tut-msg"></div></div>
 <div id="mg" class="hidden"></div>
@@ -72,7 +72,7 @@
 'use strict';
 // LINE の中で開いたときだけ、1回だけ案内する(LINE の中は画面が小さく、ホーム画面にも入れられない)
 (function () {
-  var seenKey = 'fuwamochi-line-tip', seen = false;
+  var seenKey = 'kimokawa-alien-line-tip', seen = false;
   try { seen = localStorage.getItem(seenKey) === '1'; } catch (e) {}
   var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   if (!/\bLine\//i.test(navigator.userAgent) || standalone || seen) return;
@@ -92,10 +92,10 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 </script>
 <script>
   // はじめの画面(Google Play 風: インストール / このまま遊ぶ)。install.js が出す。ホーム画面から開いたときは出ない
-  window.INSTALL_GATE = { id: 'fuwamochi', name: 'ふわもち育て', icon: 'icon-192.png', color: '#ff6fae',
-    tagline: 'たまごから育てる、ぷにぷにのなかまたち',
-    desc: 'たまごから生まれる120種のふわもちを育てて集めよう。ごはん・おふろ・おやすみ…お世話のしかたで、おとなになったときの性格やすがたが変わります。ガチャもぜんぶ無料でそろう、のんびり育成ゲーム。',
-    points: ['120種のかわいいふわもち。あかちゃん→こども→おとなで形が変わり、おとなのすがたは1種に3通り', '毎日のお世話・ミッション・プレゼントで、毎日少しずつ集まる', 'お金はいっさいかからない。ダブっても「かけら」で好きな子と交換'],
+  window.INSTALL_GATE = { id: 'kimokawa-alien', name: 'キモかわエイリアン 飼育日記', icon: 'icon-192.png', color: '#8a3cf0',
+    tagline: '隕石のたまごから、ぬめぬめの宇宙人をこっそり飼う',
+    desc: 'ある日、庭に落ちた隕石の中に、ぬめっとしたたまごが…!目がたくさん、触手うねうね、くつしたが大好物。120種のキモかわエイリアンを、黒い服の人にバレないように育てて集めよう。ガチャも全部無料でそろう育成ゲーム。',
+    points: ['120種のキモかわエイリアン。幼体→脱皮→さなぎ→成体で形が変わり、成体は育て方で3通りに突然変異', 'くつした・電池・ナットウ…変なエサ。苦手な物は吐き出す。宇宙語はほんやく機で訳せる', 'お金はいっさいかからない。ダブっても「宇宙のかけら」で好きな子と交換'],
     shots: [], badges: ['無料', '広告なし', '登録なし'], onPlay: function () { if (window.UI) UI.onGateClose(); } };
 </script>
 <script src="install.js"></script>
